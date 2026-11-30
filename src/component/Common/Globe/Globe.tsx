@@ -142,7 +142,7 @@ const Globe: React.FC<IGlobe> = ({ places, type , onSelectPlace}) => {
                         <BlogGlobePlaces globe={globe} places={places} />
                     </>
                 )}
-                {type === "place" && placeClusters.map(({ representative: place, members, totalCount }) => {
+                {type === "place" && placeClusters.map(({ representative: place, members }) => {
                     const { x, y, z } = globe.getCoords(place.latitude, place.longitude, 0.02);
                     return (
                         <Html
@@ -164,11 +164,6 @@ const Globe: React.FC<IGlobe> = ({ places, type , onSelectPlace}) => {
                                 >
                                     <span aria-hidden="true" className="pointer-events-none absolute inset-0 animate-ping rounded-full bg-[#ffc300]/20 motion-reduce:animate-none" />
                                     <FaLocationDot aria-hidden="true" className="relative" size={20} />
-                                    {members.length > 1 && (
-                                        <span aria-hidden="true" className="absolute -right-1.5 -top-1.5 flex h-5 min-w-5 items-center justify-center rounded-full border border-[#000814] bg-[#ffd60a] px-1 text-[10px] font-bold text-[#000814] shadow-md shadow-black/40">
-                                            {totalCount}
-                                        </span>
-                                    )}
                                 </button>
                             </div>
                         </Html>
