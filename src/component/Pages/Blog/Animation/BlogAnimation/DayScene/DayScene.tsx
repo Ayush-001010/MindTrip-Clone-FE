@@ -1,164 +1,140 @@
-import React, { useEffect, useState } from "react";
-import { AbsoluteFill, Img, interpolate, spring, useCurrentFrame, useVideoConfig } from "remotion";
-import Cat from "../../../../../Common/Cat/Cat";
-import useCommonAction from "../../../../../../CustomHooks/useCommonAction";
-import type { BlogDay, BlogDaySlide } from "../../blogTimeline";
+import React from "react";
+import { AbsoluteFill, Easing, interpolate, useCurrentFrame, useVideoConfig } from "remotion";
+import type { BlogDay } from "../../blogTimeline";
 
-const money = (amount: number) => `Rs. ${amount.toLocaleString("en-IN", { maximumFractionDigits: 2 })}`;
+const pageFace = "@container absolute inset-0 overflow-hidden border-2 border-[#625438]/60 bg-[#e1d3a9] text-[#29271f] shadow-[12px_18px_0_#302b2330,0_24px_50px_#10152b60] [backface-visibility:hidden]";
+const pageTexture = "pointer-events-none absolute inset-0 bg-[radial-gradient(#53452c45_1.5px,transparent_1.5px)] bg-size-[13px_13px]";
+const pageBorder = "pointer-events-none absolute inset-[2%] border-[3px] border-dotted border-[#514831]/40";
 
-const DayPhoto: React.FC<{ photo: BlogDaySlide["photo"] }> = ({ photo }) => {
-    const { getImages } = useCommonAction();
-    const [resolvedSource, setResolvedSource] = useState<string | null>(null);
-    const [error, setError] = useState(false);
-    const source = typeof photo === "string" && /^(https?:|blob:|data:)/.test(photo)
-        ? photo
-        : resolvedSource;
+const SlideImages = React.memo(({ images }: { images: (string | File)[] }) => {
+    const visibleImages = images.slice(0, 5);
+    if (visibleImages.length === 0) return null;
 
-    useEffect(() => {
-        let cancelled = false;
-        let reader: FileReader | undefined;
-        if (photo instanceof File) {
-            reader = new FileReader();
-            reader.onload = () => {
-                if (!cancelled && typeof reader?.result === "string") setResolvedSource(reader.result);
-            };
-            reader.onerror = () => {
-                if (cancelled) return;
-                console.error("Unable to read an uploaded blog animation photo.");
-                setError(true);
-            };
-            reader.readAsDataURL(photo);
-        } else if (photo && !/^(https?:|blob:|data:)/.test(photo)) {
-            getImages(photo).then((response) => {
-                if (cancelled) return;
-                if (!response.success || !response.data) {
-                    console.error("Unable to load a blog animation photo.");
-                    setError(true);
-                    return;
-                }
-                setResolvedSource(response.data);
-            });
-        }
-        return () => {
-            cancelled = true;
-            if (reader?.readyState === FileReader.LOADING) reader.abort();
-        };
-    }, [photo, getImages]);
+    const order = visibleImages.length === 3 ? [0, 2, 1]
+        : visibleImages.length === 5 ? [0, 1, 4, 2, 3]
+        : visibleImages.map((_, index) => index);
+    const layout = visibleImages.length === 1 ? "grid-cols-1 grid-rows-1"
+        : visibleImages.length === 2 ? "grid-cols-2 grid-rows-2"
+        : visibleImages.length === 3 ? "grid-cols-1 grid-rows-3"
+        : visibleImages.length === 4 ? "grid-cols-2 grid-rows-2"
+        : "grid-cols-2 grid-rows-3";
 
-    if (error || !source) {
-        return (
-            <div className="flex h-full flex-col items-center justify-center gap-[28px] bg-[#ded3b6] px-[50px] text-center font-mono text-[34px] text-[#1b2032]/65" role={error ? "alert" : undefined}>
-                <span aria-hidden="true" className="text-[110px] leading-none">[ + ]</span>
-                <p>{error ? "Photo unavailable" : photo ? "Loading photo..." : "No photos added for this entry"}</p>
-            </div>
-        );
-    }
     return (
-        <Img
-            src={source}
-            alt="Travel photo from this day"
-            className="h-full w-full object-contain"
-            onError={() => {
-                console.error("Unable to display a blog animation photo.");
-                setError(true);
-            }}
-        />
+        <div className={`grid min-h-0 flex-1 gap-[3%] ${layout}`}>
+            {order.map((imageIndex, position) => {
+                const image = visibleImages[imageIndex];
+                const placement = visibleImages.length === 2 && position === 1 ? "col-start-2"
+                    : visibleImages.length === 5 && position === 2 ? "col-span-2 w-1/2 justify-self-center"
+                    : "";
+                return (
+                    <figure key={imageIndex} className={`min-h-0 overflow-hidden border-[6px] border-[#f2e7c7] bg-[#29271f] shadow-[4px_5px_0_#51483170] ${placement}`}>
+                        <img
+                            src={typeof image === "string" ? image : URL.createObjectURL(image)}
+                            alt={`Travel photo ${imageIndex + 1}`}
+                            className="h-full w-full object-contain"
+                        />
+                    </figure>
+                );
+            })}
+        </div>
     );
-};
+});
 
 const DayScene: React.FC<{ content: BlogDay; durationInFrames: number }> = ({ content, durationInFrames }) => {
     const frame = useCurrentFrame();
     const { fps } = useVideoConfig();
-    const slides = content.slides;
-    const slideCount = Math.max(1, slides.length);
-    const slideIndex = Math.min(slideCount - 1, Math.floor(frame * slideCount / durationInFrames));
-    const slide = slides[slideIndex];
-    const slideStart = Math.ceil(slideIndex * durationInFrames / slideCount);
-    const slideEnd = Math.ceil((slideIndex + 1) * durationInFrames / slideCount);
-    const slideProgress = interpolate(frame, [slideStart, Math.max(slideStart + 1, slideEnd - 1)], [0, 1], {
-        extrapolateLeft: "clamp",
-        extrapolateRight: "clamp",
-    });
-    const entrance = spring({ frame, fps, config: { damping: 18, stiffness: 120 } });
-    const description = slide?.description ?? "No entries added for this day yet.";
-    const paragraphs = description.match(/[\s\S]{1,220}(?:\s|$)|[\s\S]{1,220}/g) ?? [description];
-    const paragraph = paragraphs[Math.min(paragraphs.length - 1, Math.floor(slideProgress * paragraphs.length))];
+    const slideCount = content.slides.length;
+    const pageInterval = durationInFrames / Math.max(1, slideCount);
+
+    console.log("Content:", content);
 
     return (
-        <AbsoluteFill className="overflow-hidden bg-[#f0e7ce] p-[85px] text-[#1b2032]">
-            <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[radial-gradient(#9b85532b_1.5px,transparent_1.5px)] bg-size-[12px_12px]" />
-            <div aria-hidden="true" className="absolute inset-y-0 left-1/2 w-[3px] bg-[#8b795b]/10 shadow-[8px_0_30px_#8b795b20]" />
-            <header className="relative flex items-center justify-between border-b-[4px] border-[#1b2032] pb-[25px] font-mono text-[28px] font-bold tracking-[0.12em]">
-                <span>CHUBBY'S FIELD NOTES</span>
-                <span className="flex items-center gap-[16px]"><span className="h-[18px] w-[18px] rounded-full bg-[#ec6160]" /> DAILY EVIDENCE</span>
+        <AbsoluteFill className="day-sence-bg">
+            <header className="pointer-events-none absolute inset-x-[8%] top-[5%] flex items-center justify-between border-b border-[#fff3d6]/40 pb-[1%] font-mono text-[22px] font-bold tracking-[0.2em] text-[#fff3d6] uppercase">
+                <span>Travel documentary</span>
+                <span>Chapter {String(content.day).padStart(2, "0")}</span>
             </header>
-
-            <div className="relative mt-[45px] grid min-h-0 flex-1 grid-cols-[1.5fr_1fr] grid-rows-[minmax(0,1fr)_auto] gap-x-[75px] gap-y-[45px]">
-                <figure
-                    className="relative min-h-0 -rotate-2 border-[5px] border-[#1b2032] bg-[#fff9e9] p-[22px] pb-[75px] shadow-[16px_18px_0_#1b2032]"
-                    style={{ opacity: Math.min(1, entrance), transform: `translateY(${(1 - entrance) * 100}px) rotate(-2deg)` }}
-                >
-                    <div className="h-full overflow-hidden bg-[#ded3b6]">
-                        <div className="h-full w-full" style={{ transform: `scale(${1 + slideProgress * 0.045})` }}>
-                            <DayPhoto key={`${content.day}-${slideIndex}`} photo={slide?.photo} />
-                        </div>
-                    </div>
-                    <figcaption className="absolute inset-x-[25px] bottom-[15px] flex justify-between font-mono text-[27px] font-bold uppercase">
-                        <span>Day {String(content.day).padStart(2, "0")} / {slide?.photo ? "Photo diary" : "Field notes"}</span>
-                        <span>{slides.length ? `${slideIndex + 1} / ${slides.length}` : "No entries"}</span>
-                    </figcaption>
-                    <span aria-hidden="true" className="absolute top-[-23px] left-[35%] h-[45px] w-[220px] rotate-3 border border-[#bca370]/30 bg-[#d5bc83]/60" />
-                </figure>
-
-                <aside className="relative row-span-2 min-w-0">
-                    <p className="text-center font-mono text-[42px] font-bold tracking-[0.2em]">DAY</p>
-                    <p
-                        className="relative bg-[#ecb526] bg-[radial-gradient(#de8a3280_4px,transparent_4px)] bg-size-[20px_20px] bg-clip-text text-center font-luckiest-guy text-[470px] leading-none tracking-[-0.06em] text-transparent"
-                        style={{ transform: `scale(${0.85 + entrance * 0.15})` }}
-                    >
-                        {String(content.day).padStart(2, "0")}
-                    </p>
-                    <div className="absolute inset-x-0 bottom-[310px] h-[120px]">
-                        <Cat progress={entrance} />
-                        <div className="relative z-10 h-[42px] border-[5px] border-[#1b2032] bg-[#3265cf] bg-[radial-gradient(#1b2032_3px,transparent_3px)] bg-size-[12px_12px] shadow-[0_12px_0_#1b203220]" />
-                        <p className="relative z-30 mt-[25px] text-center font-luckiest-guy text-[38px] tracking-wide">Chubby was here!</p>
-                    </div>
-                    <div className="absolute inset-x-0 bottom-[20px] -rotate-3 border-[5px] border-[#1b2032] bg-[#1b2032] px-[28px] py-[25px] text-[#fff3da] shadow-[10px_10px_0_#ec6160]">
-                        <p className="font-mono text-[25px] tracking-[0.12em]">TOTAL SPENT TODAY</p>
-                        <p className="mt-[10px] break-words font-luckiest-guy text-[62px] leading-tight text-[#f5c637]">{money(content.amountSpent)}</p>
-                    </div>
-                </aside>
-
-                <section className="min-w-0 border-l-[12px] border-[#ec6160] pl-[28px]">
-                    {(slide?.placeName || slide?.time) && (
-                        <div className="mb-[22px] flex mt-10 items-start justify-between gap-[24px]">
-                            {slide.placeName && (
-                                <h2 className="min-w-0 flex-1 font-fraunces text-[44px] leading-tight font-bold wrap-anywhere">
-                                    {slide.placeName}
-                                </h2>
-                            )}
-                            {slide.time && (
-                                <p className="ml-auto shrink-0 border-[2px] border-[#1b2032]/40 px-[14px] py-[8px] font-mono text-[28px] font-bold">
-                                    {slide.time}
-                                </p>
-                            )}
-                        </div>
-                    )}
-                    <div className="mb-[18px] flex items-center justify-between gap-[20px] font-mono text-[26px] font-bold uppercase">
-                        <span className="bg-[#1b2032] px-[15px] py-[6px] text-[#fff3da]">The daily report</span>
-                        <span>{money(slide?.amountSpent ?? 0)}</span>
-                    </div>
-                    <p className="min-h-[240px] whitespace-pre-wrap font-fraunces text-[42px] leading-[1.35] wrap-anywhere">{paragraph}</p>
-                    {paragraphs.length > 1 && <p className="mt-[10px] font-mono text-[22px]">Notes {Math.min(paragraphs.length, Math.floor(slideProgress * paragraphs.length) + 1)} / {paragraphs.length}</p>}
+            <section className="flex h-full items-center justify-center">
+                <section className="relative h-[76%] w-[38%] translate-x-1/2 [perspective:1800px]">
+                    {/* Inside Book */}
+                    {[...content.slides, null].map((slide, index) => {
+                        const start = index * pageInterval + pageInterval * 0.05;
+                        const end = start + Math.min(fps * 1.2, pageInterval * 0.3);
+                        const rotation = index < slideCount && end > start
+                            ? interpolate(frame, [start, end], [0, -180], {
+                                easing: Easing.inOut(Easing.ease),
+                                extrapolateLeft: "clamp",
+                                extrapolateRight: "clamp",
+                            })
+                            : 0;
+                        const zIndex = rotation === 0
+                            ? slideCount - index
+                            : rotation === -180
+                                ? slideCount + index + 1
+                                : slideCount * 2 + 1;
+                        return (
+                            <div id={`paper-${index}`} key={index} className="absolute inset-0 origin-left [transform-style:preserve-3d]" style={{ zIndex, transform: `rotateY(${rotation}deg)` }}>
+                                {/* Front side of the paper */}
+                                <div id={`front-${index}`} className={pageFace}>
+                                    <div aria-hidden="true" className={pageTexture} />
+                                    <div aria-hidden="true" className={pageBorder} />
+                                    {index === 0 ? (
+                                        <div className="relative flex h-full flex-col justify-between border-l-[12px] border-[#514831] p-[8%]">
+                                            <p className="border-b-2 border-[#29271f] pb-[4%] font-mono text-[clamp(12px,3cqw,22px)] font-bold tracking-[0.2em] text-[#514831] uppercase">Travel documentary / Journal</p>
+                                            <div>
+                                                <p className="font-mono text-[clamp(14px,4cqw,28px)] font-bold tracking-[0.18em] text-[#a33323] uppercase">Chapter {String(content.day).padStart(2, "0")}</p>
+                                                <h2 className="mt-[4%] font-fraunces text-[clamp(32px,11cqw,80px)] leading-none font-black text-shadow-[2px_3px_0_#6d8b72]">Day {content.day}</h2>
+                                                <p className="mt-[5%] font-fraunces text-[clamp(15px,3.8cqw,28px)] text-[#514831]">A journey in photographs and notes.</p>
+                                                {slideCount === 0 && <p className="mt-[6%] text-[clamp(12px,3cqw,22px)] text-[#514831]">No entries added for this day.</p>}
+                                            </div>
+                                            <p className="border-t-2 border-[#514831]/50 pt-[4%] font-mono text-[clamp(10px,2.4cqw,18px)] font-bold tracking-widest text-[#514831] uppercase">Photos / Notes / Memories</p>
+                                        </div>
+                                    ) : (
+                                        <div className="relative flex h-full flex-col p-[8%]">
+                                            <header className="flex items-center justify-between gap-2 border-b-[3px] border-[#29271f] pb-[4%] font-mono text-[clamp(10px,2.5cqw,18px)] font-bold tracking-widest uppercase">
+                                                <span>Day {content.day} / Field notes</span>
+                                                <span className="shrink-0 text-[#a33323]">{index} / {slideCount}</span>
+                                            </header>
+                                            <div className="min-h-0 flex-1 overflow-y-auto pt-[8%]">
+                                                <p className="font-mono text-[clamp(10px,2.4cqw,18px)] font-bold tracking-[0.18em] text-[#514831] uppercase">From the journal</p>
+                                                <h2 className="mt-[3%] font-fraunces text-[clamp(22px,6cqw,44px)] leading-tight font-black text-shadow-[1px_2px_0_#6d8b72]">Field notes</h2>
+                                                <p className="mt-[6%] whitespace-pre-wrap break-words font-fraunces text-[clamp(14px,3.4cqw,26px)] leading-relaxed">{content.slides[index - 1].description}</p>
+                                                {!!content.slides[index - 1].tips?.length && (
+                                                    <section className="mt-[8%] border-t-2 border-[#514831]/50 pt-[5%]">
+                                                        <h3 className="font-mono text-[clamp(11px,2.6cqw,19px)] font-bold tracking-widest text-[#a33323] uppercase">Travel tips</h3>
+                                                        <ul className="mt-[4%] list-disc space-y-2 pl-[1.2em] text-[clamp(13px,3cqw,23px)] leading-snug">
+                                                            {content.slides[index - 1].tips?.map((tip, tipIndex) => <li key={tipIndex} className="break-words">{tip}</li>)}
+                                                        </ul>
+                                                    </section>
+                                                )}
+                                            </div>
+                                        </div>
+                                    )}
+                                </div>
+                                {/* Back side of the paper */}
+                                <div id={`back-${index}`} className={`${pageFace} [transform:rotateY(180deg)]`}>
+                                    <div aria-hidden="true" className={pageTexture} />
+                                    <div aria-hidden="true" className={pageBorder} />
+                                    <div className="relative flex h-full flex-col gap-[4%] p-[8%]">
+                                        <header className="shrink-0 border-b-[3px] border-[#29271f] pb-[4%]">
+                                            <div className="flex items-center justify-between gap-2 font-mono text-[clamp(10px,2.5cqw,18px)] font-bold tracking-widest text-[#514831] uppercase">
+                                                <span>Day {content.day} / Photo diary</span>
+                                                <span className="shrink-0 text-[#a33323]">{index + 1} / {slideCount}</span>
+                                            </div>
+                                            {slide?.placeName && <h2 className="mt-[4%] break-words font-fraunces text-[clamp(22px,6cqw,44px)] leading-tight font-black">{slide.placeName}</h2>}
+                                            {slide?.time && <p className="mt-[2%] font-mono text-[clamp(12px,3cqw,22px)] font-bold text-[#514831]">{slide.time}</p>}
+                                        </header>
+                                        <SlideImages images={slide?.photo ?? []} />
+                                    </div>
+                                </div>
+                            </div>
+                        );
+                    })}
                 </section>
-            </div>
-
-            <footer className="relative mt-[40px] flex items-center gap-[25px] font-mono text-[24px] font-bold tracking-[0.1em]">
-                <span>FILE / DAY {String(content.day).padStart(2, "0")}</span>
-                <div className="h-[8px] flex-1 overflow-hidden bg-[#1b2032]/15">
-                    <div className="h-full origin-left bg-[#1b2032]" style={{ transform: `scaleX(${Math.min(1, (frame + 1) / durationInFrames)})` }} />
-                </div>
-                <span>PHOTOS · NOTES · SPENDING</span>
+            </section>
+            <footer className="pointer-events-none absolute inset-x-[8%] bottom-[5%] flex items-center justify-between border-t border-[#fff3d6]/40 pt-[1%] font-mono text-[20px] font-bold tracking-[0.16em] text-[#fff3d6] uppercase">
+                <span>Photos / Notes / Memories</span>
+                <span>Day {String(content.day).padStart(2, "0")}</span>
             </footer>
         </AbsoluteFill>
     );

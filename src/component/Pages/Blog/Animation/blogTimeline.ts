@@ -2,17 +2,17 @@ import type IBlogData from "../../../../Interface/DataInterface/IBlogData";
 import type { IBlogActivite } from "../../../../Interface/DataInterface/IBlogData";
 
 export const BLOG_FPS = 30;
-export const BLOG_MAX_DURATION_IN_FRAMES = 90 * BLOG_FPS;
 const WELCOME_DURATION_IN_FRAMES = 3 * BLOG_FPS;
 const CASE_FILE_DURATION_IN_FRAMES = 2 * BLOG_FPS;
-const DAY_DURATION_IN_FRAMES = 6 * BLOG_FPS;
+const SLIDE_DURATION_IN_FRAMES = 8 * BLOG_FPS;
 
 export interface BlogDaySlide {
-    photo?: string | File;
+    photo?: (string | File)[];
     placeName: string;
     time: string;
     description: string;
     amountSpent: number;
+    tips?: string[];
 }
 
 export interface BlogDay {
@@ -21,7 +21,7 @@ export interface BlogDay {
     amountSpent: number;
 }
 
-type TimelineActivity = Pick<IBlogActivite, "day" | "placeName" | "time" | "description" | "amountSpent"> & {
+type TimelineActivity = Pick<IBlogActivite, "day" | "placeName" | "time" | "description" | "amountSpent" | "tips"> & {
     images: (string | File)[];
     sideActivities: TimelineActivity[];
 };
@@ -34,9 +34,7 @@ export type IAnimationVideoType = {
     | { type: "day"; content: BlogDay }
 );
 
-export const buildBlogTimeline = (
-    blog: Pick<IBlogData, "travel" | "tripDuration"> & { activities: TimelineActivity[] },
-): IAnimationVideoType[] => {
+export const buildBlogTimeline = (blog: Pick<IBlogData, "travel" | "tripDuration"> & { activities: TimelineActivity[] },): IAnimationVideoType[] => {
     const days = new Map<number, BlogDay>();
     const getDay = (day: number) => {
         let content = days.get(day);
@@ -60,12 +58,11 @@ export const buildBlogTimeline = (
             time: activity.time?.trim() ?? "",
             description,
             amountSpent,
+            tips: activity.tips ?? "",
+            photo: activity.images ?? [],
         };
-        const photos: (string | File)[] = activity.images ?? [];
         content.amountSpent += amountSpent;
-        content.slides.push(...(photos.length > 0
-            ? photos.map((photo) => ({ photo, ...details }))
-            : [details]));
+        content.slides.push(details);
 
         for (const sideActivity of activity.sideActivities ?? []) {
             addActivity(sideActivity, day);
@@ -88,19 +85,15 @@ export const buildBlogTimeline = (
 
     const orderedDays = [...days.values()].sort((a, b) => a.day - b.day);
     const contentStart = WELCOME_DURATION_IN_FRAMES + CASE_FILE_DURATION_IN_FRAMES;
-    const contentFrames = Math.min(
-        orderedDays.length * DAY_DURATION_IN_FRAMES,
-        BLOG_MAX_DURATION_IN_FRAMES - contentStart,
-    );
     const scenes: IAnimationVideoType[] = [
         { type: "start", from: 0, durationInFrames: WELCOME_DURATION_IN_FRAMES },
         { type: "caseFile", from: WELCOME_DURATION_IN_FRAMES, durationInFrames: CASE_FILE_DURATION_IN_FRAMES },
     ];
     let from = contentStart;
-    for (const [index, content] of orderedDays.entries()) {
-        const end = contentStart + Math.round(contentFrames * (index + 1) / orderedDays.length);
-        scenes.push({ type: "day", content, from, durationInFrames: end - from });
-        from = end;
+    for (const content of orderedDays) {
+        const durationInFrames = Math.max(1, content.slides.length) * SLIDE_DURATION_IN_FRAMES;
+        scenes.push({ type: "day", content, from, durationInFrames });
+        from += durationInFrames;
     }
     return scenes;
 };

@@ -86,7 +86,7 @@ const FlightPannel: React.FC<IFlightPannel> = () => {
           <DatePicker
             className="w-full"
             placeholder="Return date (optional)"
-            disabledDate={(current) =>
+            disabledDate={(current:any) =>
               current &&
               (current.isBefore(dayjs().startOf("day")) ||
                 (departureDate &&

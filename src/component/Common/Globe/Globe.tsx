@@ -9,6 +9,7 @@ import { Html } from "@react-three/drei";
 import { CiLocationOn } from "react-icons/ci";
 import { FaLocationDot } from "react-icons/fa6";
 import type IBlogUniquePlace from "../../../Interface/DataInterface/IBlogUniquePlace";
+import { clusterPlaces } from "./clusterPlaces";
 
 const GLOBE_SCALE = 0.02;
 
@@ -110,18 +111,18 @@ const GlobeLayers: React.FC<{ globe: ThreeGlobe }> = ({ globe }) => {
 const Globe: React.FC<IGlobe> = ({ places, type , onSelectPlace}) => {
     const globe = useMemo(() => new ThreeGlobe(), []);
     const [autoRotate, setAutoRotate] = useState(true);
-    console.log(places);
+    const placeClusters = useMemo(() => (type === "place" ? clusterPlaces(places) : []), [places, type]);
 
     useEffect(() => {
-        if (type === "place" && places.length > 0) {
-            globe.pointsData(places.map(place => ({
-                lat: place.latitude,
-                lng: place.longitude,
+        if (type === "place" && placeClusters.length > 0) {
+            globe.pointsData(placeClusters.map(({ representative }) => ({
+                lat: representative.latitude,
+                lng: representative.longitude,
                 size: 0.5,
                 icon: type === "place" ? CiLocationOn : undefined
             })));
         }
-    }, [globe, places, type]);
+    }, [globe, placeClusters, type]);
     return (
         <section className={`relative w-full overflow-hidden ${type === "blog" ? "h-full min-h-0" : "h-[calc(100vh-56px)] min-h-[420px] sm:min-h-[500px]"}`}>
             <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(139,92,246,0.12),transparent_65%)]" />
@@ -141,7 +142,7 @@ const Globe: React.FC<IGlobe> = ({ places, type , onSelectPlace}) => {
                         <BlogGlobePlaces globe={globe} places={places} />
                     </>
                 )}
-                {type === "place" && places.map((place) => {
+                {type === "place" && placeClusters.map(({ representative: place, members, totalCount }) => {
                     const { x, y, z } = globe.getCoords(place.latitude, place.longitude, 0.02);
                     return (
                         <Html
@@ -152,17 +153,22 @@ const Globe: React.FC<IGlobe> = ({ places, type , onSelectPlace}) => {
                             zIndexRange={[100, 0]}
                         >
                             <div className="group relative flex flex-col items-center">
-                                <span className="pointer-events-none absolute bottom-full mb-2 max-w-48 truncate rounded-lg border border-[#003566] bg-[#000814]/95 px-3 py-1.5 text-xs font-semibold text-[#ffd60a] opacity-0 shadow-lg shadow-black/40 transition-opacity duration-200 group-hover:opacity-100 group-focus-within:opacity-100">
+                                {/* <span className="pointer-events-none absolute bottom-full mb-2 max-w-48 truncate rounded-lg border border-[#003566] bg-[#000814]/95 px-3 py-1.5 text-xs font-semibold text-[#ffd60a] opacity-0 shadow-lg shadow-black/40 transition-opacity duration-200 group-hover:opacity-100 group-focus-within:opacity-100">
                                     {place.placeName}
-                                </span>
+                                </span> */}
                                 <button
                                     type="button"
                                     onClick={() => onSelectPlace(place)}
-                                    aria-label={place.placeName}
+                                    aria-label={members.length > 1 ? `${place.placeName} and ${members.length - 1} nearby ${members.length === 2 ? "place" : "places"}` : place.placeName}
                                     className="relative flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-[#ffc300]/70 bg-[#000814] text-[#ffd60a] shadow-lg shadow-black/50 transition duration-200 hover:scale-110 hover:border-[#ffd60a] hover:bg-[#003566] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#ffd60a] focus-visible:ring-offset-2 focus-visible:ring-offset-[#000814] active:scale-95 motion-reduce:transition-none"
                                 >
                                     <span aria-hidden="true" className="pointer-events-none absolute inset-0 animate-ping rounded-full bg-[#ffc300]/20 motion-reduce:animate-none" />
                                     <FaLocationDot aria-hidden="true" className="relative" size={20} />
+                                    {members.length > 1 && (
+                                        <span aria-hidden="true" className="absolute -right-1.5 -top-1.5 flex h-5 min-w-5 items-center justify-center rounded-full border border-[#000814] bg-[#ffd60a] px-1 text-[10px] font-bold text-[#000814] shadow-md shadow-black/40">
+                                            {totalCount}
+                                        </span>
+                                    )}
                                 </button>
                             </div>
                         </Html>

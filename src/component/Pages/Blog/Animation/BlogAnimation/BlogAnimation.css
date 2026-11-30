@@ -17,6 +17,22 @@
   );
 }
 
+.comic-case-file-background {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+
+  /* Sunny golden center melting into warm terracotta edges */
+  background: radial-gradient(
+    circle at center,
+    #ffd56b 0%,
+    #f9b445 38%,
+    #ef8f3c 58%,
+    #d96a32 78%,
+    #b14a27 100%
+  );
+}
+
 /* Dark halftone dots around the edges */
 .comic-background::before {
   content: "";
@@ -24,19 +40,11 @@
   inset: 0;
   z-index: -1;
 
-  background-image: radial-gradient(
-    circle,
-    #10152b 4px,
-    transparent 4.5px
-  );
+  background-image: radial-gradient(circle, #10152b 4px, transparent 4.5px);
   background-size: 15px 15px;
 
   /* Fade the dots near the center */
-  mask-image: radial-gradient(
-    ellipse at center,
-    transparent 15%,
-    black 85%
-  );
+  mask-image: radial-gradient(ellipse at center, transparent 15%, black 85%);
 }
 
 /* Yellow dots in the top-left corner */
@@ -46,18 +54,10 @@
   inset: 0;
   z-index: -1;
 
-  background-image: radial-gradient(
-    circle,
-    #ffd438 4px,
-    transparent 4.5px
-  );
+  background-image: radial-gradient(circle, #ffd438 4px, transparent 4.5px);
   background-size: 15px 15px;
 
-  mask-image: radial-gradient(
-    circle at top left,
-    black 0%,
-    transparent 35%
-  );
+  mask-image: radial-gradient(circle at top left, black 0%, transparent 35%);
 }
 
 .comic-background h1 {
@@ -65,4 +65,14 @@
   color: #fff3d6;
   font: 900 clamp(3rem, 12vw, 8rem) sans-serif;
   text-shadow: 6px 6px 0 #10152b;
+}
+
+
+.day-sence-bg {
+  background: radial-gradient(
+    ellipse at center,
+    #3674ec 0%,
+    #2454bd 55%,
+    #101a3c 100%
+  );
 }

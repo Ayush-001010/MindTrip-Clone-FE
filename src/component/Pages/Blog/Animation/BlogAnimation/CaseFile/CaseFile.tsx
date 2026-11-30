@@ -1,15 +1,24 @@
 import React from "react";
 import type ICaseFile from "./ICaseFile";
 import { useParams } from "react-router-dom";
+import { interpolate, useCurrentFrame, useVideoConfig } from "remotion";
 import { useGetBlogContext } from "../../../Blog";
 
 const CaseFile: React.FC<ICaseFile> = () => {
     const { blogId } = useParams();
-    const {blogValue} = useGetBlogContext();
+    const { blogValue } = useGetBlogContext();
     const caseNumber = blogId?.padStart(2, "0");
+    const frame = useCurrentFrame();
+    const { fps } = useVideoConfig();
+
+    // Fade the scene in over the first second of the sequence.
+    const opacity = interpolate(frame, [0, fps], [0, 1], {
+        extrapolateLeft: "clamp",
+        extrapolateRight: "clamp",
+    });
 
     return (
-        <section className="flex h-full w-full items-center justify-center overflow-hidden bg-[#b08968] p-[4%] text-[#29271f]">
+        <section style={{ opacity }} className="flex h-full w-full items-center justify-center overflow-hidden comic-case-file-background p-[4%] text-[#29271f]">
             <article className="relative flex h-full w-[78%] max-w-[1250px] -rotate-1 flex-col border border-[#625438]/40 bg-[#e1d3a9] p-[3%] shadow-[18px_24px_0_#302b2340,0_35px_80px_#302b2350]">
                 <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[radial-gradient(#53452c55_1.5px,transparent_1.5px)] bg-size-[13px_13px]" />
                 <div aria-hidden="true" className="pointer-events-none absolute inset-[14px] border-[7px] border-dotted border-[#514831]/60" />
@@ -37,7 +46,15 @@ const CaseFile: React.FC<ICaseFile> = () => {
                     <div aria-hidden="true" className="absolute inset-y-[30px] left-[20px] flex flex-col justify-between bg-[#d7cba7] px-[8px] font-mono text-[20px]">
                         {[180, 170, 160, 150, 140].map((height) => <span key={height}>{height}</span>)}
                     </div>
-
+                    <section aria-labelledby="case-file-title" className="absolute top-[70px] left-[20%] z-10 w-[70%] -rotate-1 border-[5px] border-double border-[#29271f] px-[clamp(12px,2vw,28px)] py-[clamp(10px,1.5vw,20px)]">
+                        {/* Paper-colored text halo keeps type readable over the dark cat silhouette without filling the box */}
+                        <h2 id="case-file-title" className="break-words font-mono text-[clamp(24px,4vw,54px)] leading-[1.05] font-black tracking-[-0.04em] text-[#29271f] text-shadow-[2px_2px_0_#e1d3a9,-2px_-2px_0_#e1d3a9,2px_-2px_0_#e1d3a9,-2px_2px_0_#e1d3a9,0_2px_0_#e1d3a9,0_-2px_0_#e1d3a9,2px_0_0_#e1d3a9,-2px_0_0_#e1d3a9]">
+                            {blogValue.tripTitle}
+                        </h2>
+                        <p className="mt-[clamp(6px,1vw,14px)] max-h-[8em] overflow-hidden break-words border-l-[3px] border-[#a33323]/70 pl-[clamp(8px,1vw,14px)] font-mono text-[clamp(14px,2.2vw,30px)] leading-snug font-bold text-[#514831] text-shadow-[1.5px_1.5px_0_#e1d3a9,-1.5px_-1.5px_0_#e1d3a9,1.5px_-1.5px_0_#e1d3a9,-1.5px_1.5px_0_#e1d3a9,0_1.5px_0_#e1d3a9,0_-1.5px_0_#e1d3a9,1.5px_0_0_#e1d3a9,-1.5px_0_0_#e1d3a9]">
+                            {blogValue.tripOverview}
+                        </p>
+                    </section>
                     <svg aria-hidden="true" viewBox="0 0 600 560" className="absolute bottom-0 left-1/2 h-[95%] w-[85%] -translate-x-1/2 text-[#25251d]" fill="currentColor">
                         <path d="M92 560C94 451 152 406 225 389L225 354C173 329 149 288 153 232L150 83L247 153C278 144 322 144 353 153L450 83L447 232C451 288 427 329 375 354L375 389C448 406 506 451 508 560Z" />
                     </svg>
