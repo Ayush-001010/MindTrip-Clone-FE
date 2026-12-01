@@ -14,9 +14,11 @@ import { RiGlobeLine } from "react-icons/ri";
 import Globe from "../../../Common/Globe/Globe";
 import { BsCameraReels } from "react-icons/bs";
 import Animation from "../../Blog/Animation/Animation";
+import { useParams } from "react-router-dom";
 
 const Body: React.FC<IBody> = ({ }) => {
     const { mode, blogValue, selectedDay, mapMarkerPoints, selectedLongitude, selectedLatitude } = useGetBlogContext();
+    const { blogId } = useParams();
     const [isTravelSectionVisible, setIsTravelSectionVisible] = useState({
         isVisible: false,
         indexNumber: -1
@@ -118,7 +120,7 @@ const Body: React.FC<IBody> = ({ }) => {
                             }))} onSelectPlace={() => {}} />
                     )}
                     {view === "animation" && (
-                        <Animation />
+                        <Animation blogValue={blogValue} blogId={blogId} />
                     )}
                 </section>
             </section>

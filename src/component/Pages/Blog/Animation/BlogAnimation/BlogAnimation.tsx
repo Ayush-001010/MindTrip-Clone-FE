@@ -9,7 +9,7 @@ import CaseFile from "./CaseFile/CaseFile";
 import DayScene from "./DayScene/DayScene";
 
 
-const BlogAnimation: React.FC<IBlogAnimation> = ({ sence,isPlaying  }) => {
+const BlogAnimation: React.FC<IBlogAnimation> = ({ sence,isPlaying, caseFile }) => {
     const {getImages} = useCommonAction();
     const [audio, setAudio] = React.useState<string | null>(null);
     const [audioError, setAudioError] = React.useState(false);
@@ -34,7 +34,7 @@ const BlogAnimation: React.FC<IBlogAnimation> = ({ sence,isPlaying  }) => {
             { sence.map((sceneItem) => (
                 <Sequence from={sceneItem.from} durationInFrames={sceneItem.durationInFrames} key={sceneItem.from+"-Animation"}>
                    {sceneItem.type === "start" && <ChubbyWelcome isPlaying={isPlaying} />}
-                   {sceneItem.type === "caseFile" && <CaseFile />}
+                   {sceneItem.type === "caseFile" && <CaseFile {...caseFile} />}
                    {sceneItem.type === "day" && <DayScene content={sceneItem.content} durationInFrames={sceneItem.durationInFrames} />}
                 </Sequence>
             ))}

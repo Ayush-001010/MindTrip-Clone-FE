@@ -16,10 +16,12 @@ const ReelByScript: React.FC<IReelByScript> = ({ storyBoard }) => {
     const audioKey = generatedReel.script.audio.src;
     const { getImages } = useCommonAction();
     const [audioEdit, setAudioEdit] = useState<IMemoriesReelAudioEdit | null>(null);
+    const [audioErrorKey, setAudioErrorKey] = useState<string | null>(null);
+    const isDirectAudioUrl = /^(https?:|blob:|data:)/i.test(audioKey);
 
     useEffect(() => {
         let isCurrent = true;
-        if (/^(https?:|blob:|data:)/i.test(audioKey)) {
+        if (isDirectAudioUrl) {
             return () => {
                 isCurrent = false;
             };
@@ -42,14 +44,21 @@ const ReelByScript: React.FC<IReelByScript> = ({ storyBoard }) => {
             })
             .catch((error: unknown) => {
                 console.error("Unable to load reel soundtrack:", error);
+                if (isCurrent) setAudioErrorKey(audioKey);
             });
 
         return () => {
             isCurrent = false;
         };
-    }, [audioKey, generatedReel.script.audio.durationSec, generatedReel.script.audio.endAtSec, generatedReel.script.audio.startFromSec, generatedReel.script.audio.volume, getImages]);
+    }, [audioKey, generatedReel.script.audio.durationSec, generatedReel.script.audio.endAtSec, generatedReel.script.audio.startFromSec, generatedReel.script.audio.volume, getImages, isDirectAudioUrl]);
 
     const activeAudioEdit = audioEdit?.sourceKey === audioKey ? audioEdit : null;
+
+    if (!isDirectAudioUrl && !activeAudioEdit) {
+        return audioErrorKey === audioKey
+            ? <p role="alert" className="p-3 text-sm text-zinc-400">Unable to load reel soundtrack.</p>
+            : <p role="status" className="p-3 text-sm text-zinc-400">Loading reel soundtrack...</p>;
+    }
 
     return (
         <section>

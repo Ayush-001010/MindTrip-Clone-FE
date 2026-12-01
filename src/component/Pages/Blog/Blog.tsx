@@ -11,6 +11,7 @@ import PageWheel from "./PageWheel/PageWheel";
 import SpeedDial from "./SpeedDial/SpeedDial";
 import type { IBlogActivite, IBlogHotel, IBlogTravel } from "../../../Interface/DataInterface/IBlogData";
 import type { IMapMarkerPoint } from "../../Common/Map/IMap";
+import { resolveBlogImageURLs } from "./resolveBlogImageURLs";
 
 export interface IBlogContext {
     mode: "create" | "preview";
@@ -178,14 +179,6 @@ const Blog: React.FC<IBlog> = () => {
         }
     }
 
-    // saved blogs store S3 keys for images, so they must be resolved to viewable URLs first
-    const resolveImageURLs = async (imageKeys: string[]) => {
-        const responses = await Promise.all((imageKeys ?? []).map((key) =>
-            /^https?:\/\//.test(key) ? Promise.resolve({ data: key }) : getImages(key)
-        ));
-        return responses.flatMap((response) => (typeof response?.data === "string" ? [response.data] : []));
-    };
-
     const getActivityItemOrder = (activity: IBlogActivite) => {
         const itemOrder = [...(activity.itemOrder ?? [])];
         if (activity.description && !itemOrder.includes("Notes")) itemOrder.push("Notes");
@@ -206,7 +199,7 @@ const Blog: React.FC<IBlog> = () => {
                 ...activity,
                 tips: activity.tips ?? [],
                 sideActivities: activity.sideActivities ?? [],
-                images: await resolveImageURLs(activity.images),
+                images: await resolveBlogImageURLs(activity.images, getImages),
                 itemOrder: getActivityItemOrder(activity),
             } as IBlogActivite;
         }));

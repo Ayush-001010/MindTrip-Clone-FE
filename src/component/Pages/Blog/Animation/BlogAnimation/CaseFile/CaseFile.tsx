@@ -1,12 +1,8 @@
 import React from "react";
 import type ICaseFile from "./ICaseFile";
-import { useParams } from "react-router-dom";
 import { interpolate, useCurrentFrame, useVideoConfig } from "remotion";
-import { useGetBlogContext } from "../../../Blog";
 
-const CaseFile: React.FC<ICaseFile> = () => {
-    const { blogId } = useParams();
-    const { blogValue } = useGetBlogContext();
+const CaseFile: React.FC<ICaseFile> = ({ blogId, tripTitle, tripOverview }) => {
     const caseNumber = blogId?.padStart(2, "0");
     const frame = useCurrentFrame();
     const { fps } = useVideoConfig();
@@ -49,10 +45,10 @@ const CaseFile: React.FC<ICaseFile> = () => {
                     <section aria-labelledby="case-file-title" className="absolute top-[70px] left-[20%] z-10 w-[70%] -rotate-1 border-[5px] border-double border-[#29271f] px-[clamp(12px,2vw,28px)] py-[clamp(10px,1.5vw,20px)]">
                         {/* Paper-colored text halo keeps type readable over the dark cat silhouette without filling the box */}
                         <h2 id="case-file-title" className="break-words font-mono text-[clamp(24px,4vw,54px)] leading-[1.05] font-black tracking-[-0.04em] text-[#29271f] text-shadow-[2px_2px_0_#e1d3a9,-2px_-2px_0_#e1d3a9,2px_-2px_0_#e1d3a9,-2px_2px_0_#e1d3a9,0_2px_0_#e1d3a9,0_-2px_0_#e1d3a9,2px_0_0_#e1d3a9,-2px_0_0_#e1d3a9]">
-                            {blogValue.tripTitle}
+                            {tripTitle}
                         </h2>
                         <p className="mt-[clamp(6px,1vw,14px)] max-h-[8em] overflow-hidden break-words border-l-[3px] border-[#a33323]/70 pl-[clamp(8px,1vw,14px)] font-mono text-[clamp(14px,2.2vw,30px)] leading-snug font-bold text-[#514831] text-shadow-[1.5px_1.5px_0_#e1d3a9,-1.5px_-1.5px_0_#e1d3a9,1.5px_-1.5px_0_#e1d3a9,-1.5px_1.5px_0_#e1d3a9,0_1.5px_0_#e1d3a9,0_-1.5px_0_#e1d3a9,1.5px_0_0_#e1d3a9,-1.5px_0_0_#e1d3a9]">
-                            {blogValue.tripOverview}
+                            {tripOverview}
                         </p>
                     </section>
                     <svg aria-hidden="true" viewBox="0 0 600 560" className="absolute bottom-0 left-1/2 h-[95%] w-[85%] -translate-x-1/2 text-[#25251d]" fill="currentColor">
@@ -63,7 +59,7 @@ const CaseFile: React.FC<ICaseFile> = () => {
                         CLASSIFIED
                     </span>
                     <div className="absolute inset-x-0 bottom-0 bg-[#29271f] py-[10px] text-center font-mono text-[26px] font-bold tracking-[0.2em] text-[#e1d3a9]">
-                        CASE · {caseNumber} · {blogValue.tripTitle}
+                        CASE · {caseNumber} · {tripTitle}
                     </div>
                     <div aria-hidden="true" className="absolute top-[24px] left-[-13px] h-[150px] w-[40px] rounded-full border-[6px] border-[#736d56] shadow-[3px_2px_0_#29271f40]">
                         <div className="absolute inset-x-[5px] top-[12px] bottom-[10px] rounded-full border-[3px] border-[#736d56]" />

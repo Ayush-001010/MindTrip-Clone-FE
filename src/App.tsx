@@ -142,6 +142,7 @@ const AppContent: React.FC = () => {
           <Route path="/auth/signup" element={< SignUp />} />
           <Route path="/auth/callback" element={<AuthCallback />} />
           <Route path="/invite/:inviteId" element={<Invite />} />
+          <Route path="/globefeed/:feedId" element={<GlobleFeed />} />
           <Route path="/globefeed" element={<GlobleFeed />} />
           {/* Protected routes */}
           <Route element={<ProtectedRoute />}>

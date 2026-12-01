@@ -108,7 +108,7 @@ const GlobeLayers: React.FC<{ globe: ThreeGlobe }> = ({ globe }) => {
     );
 };
 
-const Globe: React.FC<IGlobe> = ({ places, type , onSelectPlace}) => {
+const Globe: React.FC<IGlobe> = ({ places, type , selectedPlace, onSelectPlace}) => {
     const globe = useMemo(() => new ThreeGlobe(), []);
     const [autoRotate, setAutoRotate] = useState(true);
     const placeClusters = useMemo(() => (type === "place" ? clusterPlaces(places) : []), [places, type]);
@@ -124,11 +124,13 @@ const Globe: React.FC<IGlobe> = ({ places, type , onSelectPlace}) => {
         }
     }, [globe, placeClusters, type]);
     return (
-        <section className={`relative w-full overflow-hidden ${type === "blog" ? "h-full min-h-0" : "h-[calc(100vh-56px)] min-h-[420px] sm:min-h-[500px]"}`}>
+        <section className={`relative w-full overflow-hidden transition-all duration-1000 transition-ease ${type === "blog" ? "h-full min-h-0" : `${selectedPlace ? "h-[100px]" : "h-[calc(100vh-56px)] min-h-[420px] sm:min-h-[500px]"}`}`}>
             <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(139,92,246,0.12),transparent_65%)]" />
+            {!selectedPlace && (
             <p className="pointer-events-none absolute bottom-4 left-1/2 z-10 -translate-x-1/2 rounded-full border border-zinc-800 bg-zinc-900/80 px-4 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-zinc-400 shadow-md shadow-black/30 backdrop-blur">
                 Drag to rotate · Scroll to zoom
             </p>
+            )}
             <Canvas
                 onPointerDown={() => setAutoRotate(false)}
                 className="cursor-grab active:cursor-grabbing" camera={{ position: [0, 0, 6], fov: 45 }}>
@@ -153,17 +155,14 @@ const Globe: React.FC<IGlobe> = ({ places, type , onSelectPlace}) => {
                             zIndexRange={[100, 0]}
                         >
                             <div className="group relative flex flex-col items-center">
-                                {/* <span className="pointer-events-none absolute bottom-full mb-2 max-w-48 truncate rounded-lg border border-[#003566] bg-[#000814]/95 px-3 py-1.5 text-xs font-semibold text-[#ffd60a] opacity-0 shadow-lg shadow-black/40 transition-opacity duration-200 group-hover:opacity-100 group-focus-within:opacity-100">
-                                    {place.placeName}
-                                </span> */}
                                 <button
                                     type="button"
-                                    onClick={() => onSelectPlace(place)}
+                                    onClick={() => onSelectPlace([place])}
                                     aria-label={members.length > 1 ? `${place.placeName} and ${members.length - 1} nearby ${members.length === 2 ? "place" : "places"}` : place.placeName}
-                                    className="relative flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-[#ffc300]/70 bg-[#000814] text-[#ffd60a] shadow-lg shadow-black/50 transition duration-200 hover:scale-110 hover:border-[#ffd60a] hover:bg-[#003566] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#ffd60a] focus-visible:ring-offset-2 focus-visible:ring-offset-[#000814] active:scale-95 motion-reduce:transition-none"
+                                    className={`relative flex  ${selectedPlace ? "h-4 w-4" : "h-10 w-10"} cursor-pointer items-center justify-center rounded-full bg-[#000814] ${(!selectedPlace || !selectedPlace.find(p => p.placeName === place.placeName)) ? "text-[#ffd60a]  border border-[#ffc300]/70" : "text-[#6c757d] border border-[#6c757d]"} shadow-lg shadow-black/50 transition duration-200 hover:scale-110 hover:border-[#ffd60a] hover:bg-[#003566] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#ffd60a] focus-visible:ring-offset-2 focus-visible:ring-offset-[#000814] active:scale-95 motion-reduce:transition-none`}
                                 >
                                     <span aria-hidden="true" className="pointer-events-none absolute inset-0 animate-ping rounded-full bg-[#ffc300]/20 motion-reduce:animate-none" />
-                                    <FaLocationDot aria-hidden="true" className="relative" size={20} />
+                                    <FaLocationDot aria-hidden="true" className="relative" size={selectedPlace ? 8 : 20} />
                                 </button>
                             </div>
                         </Html>

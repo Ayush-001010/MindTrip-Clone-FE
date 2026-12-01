@@ -3,22 +3,42 @@ import useBlogGlobeFeed from "../../../CustomHooks/useBlogGlobeFeed";
 import type IGlobleFeed from './IGlobleFeed';
 import type IBlogUniquePlace from "../../../Interface/DataInterface/IBlogUniquePlace";
 import Globe from "../../Common/Globe/Globe";
-import { BsBackpack2 } from "react-icons/bs";
-// import ShowGlobePlaceInDetails from "../../Common/Card/ShowGlobePlace/ShowGlobePlaceInDetails";
-// import { BiSolidTv } from "react-icons/bi";
-// import { Tooltip } from "antd";
-// import ReelDisplayBox from "../../Common/ReelDisplayBox/ReelDisplayBox";
+import PlacesDashboard from "./PlacesDashboard/PlacesDashboard";
+import { useSelector } from "react-redux";
+import type IGlobeUserProfile from "../../../Interface/DataInterface/IGlobeUserProfile";
+import { useParams } from "react-router-dom";
 
 const GlobleFeed: React.FC<IGlobleFeed> = () => {
-    const { getUniquePlaces } = useBlogGlobeFeed();
+    const { getUniquePlaces , fetchUserProfileAccordingToCoordinates,getGlobeFeedById } = useBlogGlobeFeed();
     const [places, setPlaces] = useState<IBlogUniquePlace[]>([]);
-    const [showDetails, setShowDetails] = useState<boolean>(false);
-    const [selectedPlace, setSelectedPlace] = useState<IBlogUniquePlace | null>(null);
-    const [, setIsPhoneBoxOpen] = useState<boolean>(false);
+    const {userID} = useSelector((state: any) => state.userDetails);
+    const [selectedPlace, setSelectedPlace] = useState<IBlogUniquePlace[] | null>(null);
+    const [placesDashboardData , setPlacesDashboardData] = useState<IGlobeUserProfile[] | null>(null);
+    const [isLoading, setIsLoading] = useState(true);
+     const {feedId} = useParams();
+     const [disabledReelIds, setDisabledReelIds] = useState<string[]>([]);
+     const [disabledBlogIds, setDisabledBlogIds] = useState<string[]>([]);
+     const [disabledUserIds, setDisabledUserIds] = useState<string[]>([]);
 
-    const handleSelectPlace = (place: IBlogUniquePlace) => {
-        setSelectedPlace(place);
+    const handleSelectPlace = (place: IBlogUniquePlace[]) => {
+        setSelectedPlace((prev: IBlogUniquePlace[] | null) => {
+            if (prev && prev.find(p => p.placeName === place[0].placeName)) {
+                return prev.filter(p => p.placeName !== place[0].placeName);
+            }
+            return [...(prev || []), ...place];
+        });
     };
+    const removePlace = (place:string) => {
+        setSelectedPlace((prev: IBlogUniquePlace[] | null) => {
+            if (!prev) return null;
+            prev = prev.filter(p => p.placeName !== place);
+            if(prev.length === 0) {
+                return null;
+            }
+            return prev;
+        });
+    };
+
     useEffect(() => {
         const fetchUniquePlaces = async () => {
             const data: any = await getUniquePlaces();
@@ -28,23 +48,54 @@ const GlobleFeed: React.FC<IGlobleFeed> = () => {
     }, []);
 
     useEffect(() => {
-        const timeOutId = setTimeout(() => {
-            if (selectedPlace) {
-                setIsPhoneBoxOpen(true);
+        const timeOutId = setTimeout(async () => {
+            if (selectedPlace && selectedPlace.length > 0) {
+                fetchUserProfileAccordingToCoordinates(selectedPlace.map(p => ({ latitude: p.latitude, longitude: p.longitude })), userID).then((res : any) => {
+                    if (res.data) setPlacesDashboardData(res.data);
+                    setIsLoading(false);
+                });
             }
-        }, 2000);
+        },1000);
+
         return () => clearTimeout(timeOutId);
-    }, [selectedPlace])
+    },[selectedPlace])
+
+    console.log(selectedPlace);
+    useEffect(() => {
+        console.log("Feed ID: ", feedId);
+        if (feedId) {
+            getGlobeFeedById(feedId).then(res => {
+                if (res.success && res.data) {
+                    // setStackData(res.data);
+                    console.log("Response   ",res);
+                    const resData = JSON.parse(res.data as any);
+                    console.log("Parsed Response Data: ", resData);
+                    if (resData.selectedPlace) {
+                        setSelectedPlace(resData.selectedPlace.map((p: any) => ({
+                            placeName: p,
+                        })));
+                        setDisabledReelIds(resData.disabledReelIds || []);
+                        setDisabledBlogIds(resData.disabledBlogIds || []);
+                        setDisabledUserIds(resData.disabledUserIds || []);
+                        setPlacesDashboardData(resData.data);
+                    }
+                }
+            });
+        }
+    }, [feedId]);
+    console.log("Feed ID: ", feedId);
 
     return (
-        <section className="h-[calc(100vh-56px)] min-h-[500px] bg-zinc-950">
-            <Globe places={places} type="place" onSelectPlace={handleSelectPlace} />
-            {!showDetails && (
-                <section onClick={() => setShowDetails(true)} className="absolute bottom-4 bg-[#e0aaff] text-[#3c096c] cursor-pointer transition-colors hover:bg-[#9d4edd] hover:text-[#fff]  rounded-full p-2 shadow-lg shadow-black/30 right-4 z-10">
-                    <BsBackpack2 className="text-2xl" />
+        <main>
+            <section className={`${selectedPlace ? "flex justify-end" : ""}`}>
+                <section className={`${selectedPlace ? "w-[100px]" : "w-full"}`}>
+                    <Globe places={places} type="place" selectedPlace={selectedPlace} onSelectPlace={handleSelectPlace} />
                 </section>
+            </section>
+            {selectedPlace && (
+                   <PlacesDashboard disabledReelIds={disabledReelIds} disabledBlogIds={disabledBlogIds} disabledUserIds={disabledUserIds} data={placesDashboardData || []} isLoading={isLoading} removePlace={removePlace} selectedPlace={selectedPlace.map(p => p.placeName)} /> 
             )}
-        </section>
+        </main>
     );
 };
 

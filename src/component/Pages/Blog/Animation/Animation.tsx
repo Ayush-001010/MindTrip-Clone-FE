@@ -2,12 +2,10 @@ import React, { useEffect, useRef, useState } from "react";
 import type IAnimation from "./IAnimation";
 import { Player, type PlayerRef } from "@remotion/player";
 import BlogAnimation from "./BlogAnimation/BlogAnimation";
-import { useGetBlogContext } from "../Blog";
 import { BLOG_FPS, buildBlogTimeline } from "./blogTimeline";
 
 export type { IAnimationVideoType } from "./blogTimeline";
-const Animation: React.FC<IAnimation> = () => {
-    const { blogValue } = useGetBlogContext();
+const Animation: React.FC<IAnimation> = ({ blogValue, blogId }) => {
     const sence = buildBlogTimeline(blogValue);
     const totalDurationInFrames = sence.reduce((total, scene) => total + scene.durationInFrames, 0);
     const playerRef = useRef<PlayerRef>(null);
@@ -40,7 +38,12 @@ const Animation: React.FC<IAnimation> = () => {
                 component={BlogAnimation}
                 inputProps={{
                     sence,
-                    isPlaying
+                    isPlaying,
+                    caseFile: {
+                        blogId,
+                        tripTitle: blogValue.tripTitle,
+                        tripOverview: blogValue.tripOverview,
+                    },
                 }}
                 controls
                 alwaysShowControls
