@@ -5,7 +5,7 @@ import { FaPoll } from "react-icons/fa";
 import { useChatContext } from "../../../Pages/Chat/Chat";
 
 const ItineraryOptions: React.FC<IItineraryOptionsInterface> = ({ itineraryOptions }) => {
-
+  
     const {createActionHandler} = useChatContext();
 
     const handlePollClick = () => {
@@ -33,8 +33,15 @@ const ItineraryOptions: React.FC<IItineraryOptionsInterface> = ({ itineraryOptio
             </section>
             {/* Itinerary plan */}
             <section className="flex flex-col gap-3">
-                {itineraryOptions.plans.map((plan, index) => <ItineraryPlan key={`itinerary-plans-${index}`} plan={plan} />)}
-            </section>
+            {itineraryOptions.plans
+    .filter(plan => Array.isArray(plan?.itinerary))
+    .map((plan, index) => (
+        <ItineraryPlan
+            key={`itinerary-plans-${index}`}
+            plan={plan}
+        />
+    ))}
+                 </section>
         </section>
     )
 };

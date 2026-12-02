@@ -58,7 +58,7 @@ const LeftSection: React.FC<ILeftSection> = ({setSelectedOption}) => {
         if(optionNumber === 4) {
             setSelectedOption("search-longweekends");
         } else if(optionNumber === 5) {
-            navigate("/chat");
+            navigate("/upcoming-trips");
         }
     }
 

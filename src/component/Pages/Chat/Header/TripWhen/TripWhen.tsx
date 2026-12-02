@@ -40,7 +40,10 @@ const TripWhen: React.FC<ITripWhen> = ({ open, closeHandler }) => {
             return;
         }
         if (startDate && endDate && setTripDate) {
-            setTripDate(startDate.toDate(), endDate.toDate());
+          setTripDate(
+            startDate.format("YYYY-MM-DD"),
+            endDate.format("YYYY-MM-DD")
+        );
         }
     }
 

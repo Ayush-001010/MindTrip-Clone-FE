@@ -25,7 +25,7 @@ import GlobleFeed from "./component/Pages/GlobleFeed/GlobleFeed";
 import Profile from "./component/Pages/Profile/Profile";
 import Memories from "./component/Pages/Memories/Memories";
 import MemoriesWorkStation from "./component/Pages/MemoriesWorkStation/MemoriesWorkStation";
-
+import UpcomingTrips from "./component/Pages/UpcomingTrips/UpcomingTrips";
 
 export interface IAppContext {
   favoritesConfig: {
@@ -67,10 +67,11 @@ const AppContent: React.FC = () => {
   const isProfileLink = location.pathname.includes("/profile");
   const isMemoriesLink = location.pathname.includes("/memories");
   const isMemoriesWorkStationLink = location.pathname.includes("/memoriesworkstation");
+  const isUpcomingTripsLink = location.pathname.includes("/upcoming-trips");
   const { favoritesConfig, data: favoritesData, mode: favoritesMode } = useGetAppContext();
-  const isDarkPage = isChatLink || isExploreLink || isBlogLink || isInspirationLink || isGlobeFeedLink || isProfileLink || isMemoriesLink || isMemoriesWorkStationLink;
+  const isDarkPage = isChatLink || isExploreLink || isBlogLink || isInspirationLink || isGlobeFeedLink || isProfileLink || isMemoriesLink || isMemoriesWorkStationLink ||isUpcomingTripsLink;
   const faviorites = useFavorites(favoritesConfig.openFavorites, favoritesConfig.uiType ?? "show-collection-for-add-purpose", favoritesData, favoritesMode);
-
+   
   const [isSidebarOpen, setIsSidebarOpen] = React.useState(false);
 
   useEffect(() => {
@@ -145,6 +146,7 @@ const AppContent: React.FC = () => {
             <Route path="/profile/:userId" element={<Profile />} />
             <Route path="/memories" element={<Memories />} />
             <Route path="/memoriesworkstation/:workId" element={<MemoriesWorkStation />} />
+            <Route path="/upcoming-trips" element={<UpcomingTrips />} />
           </Route>
         </Routes>
       </div>

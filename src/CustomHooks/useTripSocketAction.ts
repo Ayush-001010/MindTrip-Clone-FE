@@ -242,15 +242,13 @@ socket.on("room:createTripFlight-response", (response) => {
     socket.emit("room:editTripName", { tripID: tripId, newTripName });
   };
 
-  const setTripDate = (startDate: Date, endDate: Date) => {
-    // console.log("Setting trip dates:", { startDate, endDate });
+  const setTripDate = (startDate: string, endDate: string) => {
     socket.emit("room:setTripStartAndEnd", {
-      tripID: tripId,
-      startDate,
-      endDate,
+        tripID: tripId,
+        startDate,
+        endDate
     });
-  };
-
+};
   const setTripBudget = (budget: number) => {
     socket.emit("room:setTripBudget", { tripID: tripId, budget });
   };
@@ -307,15 +305,20 @@ socket.on("room:createTripFlight-response", (response) => {
     })
   };
 
-  useEffect(() => {
-    if (userDetails.userName) {
-      socket.emit("room:join", {
-        tripID: tripId,
-        userID: userID,
-        userName: userDetails.userName,
-      });
-    }
-  }, [userDetails.userName]);
+ 
+useEffect(() => {
+  if (!tripId || !userID || !userDetails.userName) {
+      return;
+  }
+
+  socket.emit("room:join", {
+      tripID: tripId,
+      userID: userID,
+      userName: userDetails.userName,
+  });
+
+}, [tripId, userID, userDetails.userName]);
+
 
   useEffect(() => {
     const timeOutID = setTimeout(() => {
@@ -330,6 +333,10 @@ socket.on("room:createTripFlight-response", (response) => {
   }, [userID, tripId]);
 
   const getFinalItinerary = async () => {
+    if (!tripId) {
+      console.warn("Cannot fetch final itinerary: tripId is missing");
+      return;
+  }
     // /trip/fetchFinalItinerary
     const apiServiceInstance = new APIService();
     const response = await apiServiceInstance.postRequest<any>(
@@ -372,10 +379,10 @@ socket.on("room:createTripFlight-response", (response) => {
   };
 
   useEffect(() => {
-    if (isFinalItineraryReceived) {
-      getFinalItinerary();
+    if (isFinalItineraryReceived && tripId) {
+        getFinalItinerary();
     }
-  }, [isFinalItineraryReceived]);
+}, [isFinalItineraryReceived, tripId]);
 
 //   return { notificationConfig,sendMessageHandler,messages,isLoading,finalItinerary,setTripDate,setTripBudget,addExpense,searchHotelHandler,editTripName,addHotelToWishList, bookHotelHandler,bookFlightHandler, sendNewMessage , tripSuggestionsDate };
   return { notificationConfig,sendMessageHandler , setNotificationConfig,messages,isLoading,finalItinerary,setTripDate,setTripBudget,addExpense,searchHotelHandler,editTripName,addHotelToWishList, bookHotelHandler, sendNewMessage , tripSuggestionsDate };

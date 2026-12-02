@@ -17,12 +17,27 @@ const ItineraryPlan: React.FC<IItineraryPlanInterface> = ({ plan }) => {
         const places = new Set<string>();
         const activities = new Set<string>();
 
+        if (!Array.isArray(plan?.itinerary)) {
+            console.error("Invalid itinerary:", plan);
+            return;
+        }
+        
         plan.itinerary.forEach(item => {
+            if (!Array.isArray(item?.activities)) {
+                console.warn("Activities missing for day:", item);
+                return;
+            }
+        
             item.activities.forEach(activity => {
-                places.add(activity.cityName);
-                activities.add(activity.activityName);
+                if (activity?.cityName) {
+                    places.add(activity.cityName);
+                }
+        
+                if (activity?.activityName) {
+                    activities.add(activity.activityName);
+                }
             });
-        })
+        });
 
         setUniquePlaces(Array.from(places));
         setUniqueActivities(Array.from(activities));
