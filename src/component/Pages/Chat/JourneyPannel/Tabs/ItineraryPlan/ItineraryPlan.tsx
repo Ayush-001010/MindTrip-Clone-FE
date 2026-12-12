@@ -1,12 +1,13 @@
 import React, { useState, useEffect } from "react";
 import type IItineraryPlanInterface from "./IItineraryPlan";
-import { useChatContext } from "../../../Chat";
+
 import type { IItineraryPlan } from "../../../../../../Interface/DataInterface/IItineraryOptions";
 import type { IMapMarkerPoint } from "../../../../../Common/Map/IMap";
 import Header from "./Header/Header";
 import ItineraryActivitiesBox from "./ItineraryActivitiesBox/ItineraryActivitiesBox";
 import Map from "../../../../../Common/Map/Map";
-
+import type { DragEndEvent } from "@dnd-kit/core";
+import { arrayMove } from "@dnd-kit/sortable";
 const ItineraryPlan: React.FC<IItineraryPlanInterface> = ({ plan }) => {
     console.log("ItineraryPlan component rendered");
     console.log("Plan received:", plan);
@@ -102,6 +103,45 @@ const genreateCoordinatesPlace = (planData: IItineraryPlan) => {
             genreateCoordinatesPlace(plan);
         }
     }, [plan]);
+    const handleDragEnd = (event: DragEndEvent, dayIndex: number) => {
+        const { active, over } = event;
+    
+        if (!over || active.id === over.id) return;
+    
+        setItineraryPlanState((previousPlan) => {
+            if (!previousPlan) return previousPlan;
+    
+            const updatedItinerary = [...previousPlan.itinerary];
+            const currentDay = { ...updatedItinerary[dayIndex] };
+    
+            const oldIndex = currentDay.activities.findIndex(
+                (_, index) => `${dayIndex}-${index}` === active.id
+            );
+    
+            const newIndex = currentDay.activities.findIndex(
+                (_, index) => `${dayIndex}-${index}` === over.id
+            );
+    
+            if (oldIndex === -1 || newIndex === -1) return previousPlan;
+    
+            currentDay.activities = arrayMove(
+                currentDay.activities,
+                oldIndex,
+                newIndex
+            );
+    
+            updatedItinerary[dayIndex] = currentDay;
+    
+            const updatedPlan = {
+                ...previousPlan,
+                itinerary: updatedItinerary,
+            };
+    
+            genreateCoordinatesPlace(updatedPlan);
+    
+            return updatedPlan;
+        });
+    };
 
     return (
         <div className="flex h-full min-h-0 w-full flex-col">
@@ -110,8 +150,19 @@ const genreateCoordinatesPlace = (planData: IItineraryPlan) => {
                 <Map markerPoints={placeCoordinates} longitude={longitude || 0} latitude={latitude || 0} />
             </section>
             <section className="mt-4 min-h-0 flex-1 space-y-6 overflow-y-auto pb-4">
-                {itineraryPlanState?.itinerary?.map((itineraryActivities, index) => <ItineraryActivitiesBox day={itineraryActivities.day} title={itineraryActivities.title} key={`itinerary-activities-box-${index}`} itineraryActivities={itineraryActivities.activities} setLongitude={setLongitude} setLatitude={setLatitude} />)}
-            </section>
+    {itineraryPlanState?.itinerary?.map((itineraryActivities, index) => (
+        <ItineraryActivitiesBox
+            key={`itinerary-activities-box-${index}`}
+            day={itineraryActivities.day}
+            title={itineraryActivities.title}
+            itineraryActivities={itineraryActivities.activities ?? []}
+            setLongitude={setLongitude}
+            setLatitude={setLatitude}
+            dayIndex={index}
+            onDragEnd={(event) => handleDragEnd(event, index)}
+        />
+    ))}
+</section>
         </div>
     );
 };

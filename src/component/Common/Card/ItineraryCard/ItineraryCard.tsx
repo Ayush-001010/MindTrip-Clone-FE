@@ -1,4 +1,4 @@
-import React, { createContext, useContext } from "react";
+import React, { createContext, useContext, useEffect, useState } from "react";
 import ItineraryHotel from "./ItineraryHotel/ItineraryHotel";
 import type IItineraryCard from "./IItineraryCard";
 import ItineraryTips from "./ItineraryTips/ItineraryTips";
@@ -17,6 +17,7 @@ export interface IItineraryCardContext {
     mode: "edit" | "view";
     tips?: string[];
     days: IFinalItineraryDay[];
+    setDays: React.Dispatch<React.SetStateAction<IFinalItineraryDay[]>>;
 }
 
 const ItineraryCardContext = createContext<IItineraryCardContext | null>(null);
@@ -29,9 +30,28 @@ export const useGetItineraryCardContext = () => {
     return context;
 }
 
-const ItineraryCard : ItineraryCardProps = ({children, mode, tips, days}) => {
+const ItineraryCard: ItineraryCardProps = ({
+    children,
+    mode,
+    tips,
+    days
+}) => {
+    const [itineraryDays, setItineraryDays] =
+        useState<IFinalItineraryDay[]>(days);
+
+    useEffect(() => {
+        setItineraryDays(days);
+    }, [days]);
+
     return (
-        <ItineraryCardContext.Provider value={{mode, tips, days}}>
+        <ItineraryCardContext.Provider
+            value={{
+                mode,
+                tips,
+                days: itineraryDays,
+                setDays: setItineraryDays
+            }}
+        >
             <main>
                 {children}
             </main>
