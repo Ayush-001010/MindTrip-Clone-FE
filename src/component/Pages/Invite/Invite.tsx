@@ -5,6 +5,7 @@ import useTripAction from "../../../CustomHooks/useTripAction";
 import useMemoriesAction from "../../../CustomHooks/useMemoriesAction";
 import type IMemoriesData from "../../../Interface/DataInterface/IMemoriesData";
 import { useSelector } from "react-redux";
+import useItineraryAction from "../../../CustomHooks/useItineraryAction";
 
 type InviteState = "loading" | "valid" | "notFound" | "expired";
 
@@ -17,11 +18,22 @@ const Invite: React.FC = () => {
   const [tripName, setTripName] = useState("");
   const [inviteUserBy, setInviteUserBy] = useState("");
   const { checkInviteIsValidOrNot, addToMemories } = useMemoriesAction();
+  const { isValidInvitationLink , addMemberToItinerary } = useItineraryAction();
   const { userID } = useSelector((state: any) => state.userDetails);
   const [isMemoriesType, setIsMemoriesType] = useState(false);
   const [memoriesData, setMemoriesData] = useState<IMemoriesData | null>(null);
+  const [itineraryInviteValid, setItineraryInviteValid] = useState(false);
+  const [itineraryId , setItineraryId] = useState("");
 
   const handleJoin = async () => {
+    if(itineraryInviteValid && itineraryId) {
+      const response = await addMemberToItinerary(itineraryId, userID);
+      if (!response) {
+        return;
+      }
+      setItineraryInviteValid(false);
+      navigate(`/chat-2.0`);
+    }
     if (isMemoriesType && memoriesData) {
       const response = await addToMemories(userID, inviteId || "");
       if (!response) {
@@ -41,6 +53,7 @@ const Invite: React.FC = () => {
 
   useEffect(() => {
     const validateInvite = async () => {
+      console.log("Invite ID:", inviteId);
       if (!inviteId) {
         setState("notFound");
         return;
@@ -66,6 +79,19 @@ const Invite: React.FC = () => {
           setIsMemoriesType(true);
           setMemoriesData(memoriesResponse);
           setState("valid");
+          return;
+        }
+
+        // FULL URL is passed to check if the itinerary invite is valid
+        const isValidItineraryInvite = await isValidInvitationLink(inviteId);
+        if (!isValidItineraryInvite) {
+          setState("notFound");
+          return;
+        }
+        if(isValidItineraryInvite.success) {
+          setState("valid");
+          setItineraryInviteValid(true);
+          setItineraryId(isValidItineraryInvite?.data || "");
           return;
         }
 

@@ -1,4 +1,5 @@
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import * as maptilersdk from "@maptiler/sdk";
 import "@maptiler/sdk/dist/maptiler-sdk.css";
 import type { IMapMarkerPoint } from "./IMap";
@@ -9,6 +10,7 @@ import { FaLocationDot } from "react-icons/fa6";
 import { MdOutlineLocalParking } from "react-icons/md";
 import { FaCity } from "react-icons/fa6";
 import { GiVillage } from "react-icons/gi";
+import { Tooltip } from "antd";
 
 const Map: React.FC<IMap> = ({
   latitude,
@@ -20,17 +22,22 @@ const Map: React.FC<IMap> = ({
   places,
   selectedPlace,
   onPlaceSelect,
+  onMarkerPointSelect,
 }) => {
   const mapContainer = useRef<HTMLDivElement | null>(null);
   const mapInstance = useRef<maptilersdk.Map | null>(null);
   const hotelMarkers = useRef<maptilersdk.Marker[]>([]);
   const pointMarkers = useRef<maptilersdk.Marker[]>([]);
   const placeMarkers = useRef<maptilersdk.Marker[]>([]);
+  const [pointMarkerPortals, setPointMarkerPortals] = useState<{
+    element: HTMLDivElement;
+    content: React.ReactNode;
+  }[]>([]);
 
-  const createPointMarkerElement = (point: IMapMarkerPoint) => {
+  const createPointMarkerContent = (point: IMapMarkerPoint) => {
     const markerLabel = point.markerLabel || ""
 
-    const markerContent = (markerLabel: string | undefined , markerDescription?: string | undefined) => {
+    const markerContent = (markerLabel: string | undefined, markerDescription?: string | undefined) => {
       console.log(markerLabel);
       switch (markerLabel) {
         case "Town":
@@ -50,6 +57,32 @@ const Map: React.FC<IMap> = ({
             <div className="flex h-8 w-8 items-center justify-center rounded-full bg-[#212529] text-xs shadow-lg text-[#fff]">
               <FaLocationDot size={18} />
             </div>
+          ) : point.markerType === "custom-marker1" ? (
+            <Tooltip title={point.markerDescription || ""}>
+              <div onClick={()=>{
+                console.log("Hey I am clicking !!");
+                if(onMarkerPointSelect)
+                onMarkerPointSelect(point);
+              }} tabIndex={0} aria-label={markerDescription || "Location"} className="flex min-h-10 hover:bg-[#caf0f8] items-center gap-2 rounded-full border border-sky-300/30 bg-zinc-950/95 p-1.5 text-sky-200 shadow-lg shadow-black/40 transition-colors hover:border-sky-300/70">
+                <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-[#0077b6]" aria-hidden="true">
+                  <FaLocationDot size={16} />
+                </span>
+                {!!point.userDetails?.length && (
+                  <div className="flex -space-x-1.5 pr-0.5">
+                    {point.userDetails.map(user => (
+                      <span
+                        key={user.userId}
+                        title={user.userName}
+                        aria-label={user.userName}
+                        className="flex size-6 shrink-0 items-center justify-center rounded-full  bg-[#bde0fe] text-[8px] font-semibold uppercase text-[#001d3d] transition-colors hover:bg-sky-800"
+                      >
+                        {user.userName.trim().charAt(0) || "?"}
+                      </span>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </Tooltip>
           ) : (
             <div className="flex h-8 w-8 items-center justify-center rounded-full bg-[#212529] text-xs shadow-lg text-[#fff]">
               <MdOutlineLocalParking size={22} />
@@ -58,14 +91,7 @@ const Map: React.FC<IMap> = ({
       }
     };
 
-    const el = document.createElement("div");
-    el.innerHTML = renderToString(
-      <>
-        {markerContent(markerLabel, point.markerDescription)}
-      </>
-    );
-    el.style.cursor = "pointer";
-    return el;
+    return markerContent(markerLabel, point.markerDescription);
   };
 
   const createPlaceMarkerElement = (isSelected: boolean) => {
@@ -178,10 +204,13 @@ const Map: React.FC<IMap> = ({
 
     pointMarkers.current.forEach((marker) => marker.remove());
     pointMarkers.current = [];
+    const portals: typeof pointMarkerPortals = [];
 
     if (markerPoints) {
       markerPoints.forEach((point) => {
-        const el = createPointMarkerElement(point);
+        const el = document.createElement("div");
+        el.style.cursor = "pointer";
+        portals.push({ element: el, content: createPointMarkerContent(point) });
 
         const marker = new maptilersdk.Marker({
           element: el,
@@ -192,6 +221,7 @@ const Map: React.FC<IMap> = ({
         pointMarkers.current.push(marker);
       });
     }
+    setPointMarkerPortals(portals);
   }, [markerPoints]);
 
   useEffect(() => {
@@ -256,6 +286,7 @@ const Map: React.FC<IMap> = ({
   return (
     <div className="h-full w-full">
       <div ref={mapContainer} className="h-full w-full" />
+      {pointMarkerPortals.map(({ element, content }) => createPortal(content, element))}
     </div>
   );
 };

@@ -12,6 +12,7 @@ import { LuNewspaper } from "react-icons/lu";
 import { FaRegUser } from "react-icons/fa";
 import { TfiInstagram } from "react-icons/tfi";
 import { BsFillGlobeCentralSouthAsiaFill } from "react-icons/bs";
+import { IoChatbubbleEllipsesOutline } from "react-icons/io5";
 
 const NavItem: React.FC<INavItem> = ({ title, icon, link }) => {
     const { isCollapsed } = useSideNavBarContext();
@@ -48,6 +49,8 @@ const NavItem: React.FC<INavItem> = ({ title, icon, link }) => {
                 return <TfiInstagram />;
             case "globe":
                 return <BsFillGlobeCentralSouthAsiaFill />;
+            case "chat-2.0":
+                return <IoChatbubbleEllipsesOutline />;
             default:
                 return null;
         }

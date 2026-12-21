@@ -40,6 +40,11 @@ export default class SideNavBarConfig {
             title:"Profile",
             icon: "profile",
             link: "/profile/about"
+        },
+        {
+            title: "Chat 2.0",
+            icon: "chat-2.0",
+            link: "/chat-2.0"
         }
     ]
 }

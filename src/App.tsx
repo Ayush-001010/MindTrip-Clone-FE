@@ -1,4 +1,5 @@
-import React, { useEffect, createContext, useContext, useState } from "react";
+import React, { useState, useEffect, createContext, useContext } from "react";
+import ItineraryChat from "./component/Pages/Chat_v2/ItineraryChat";
 import Play from "./component/Pages/Play/Play";
 import Home from "./component/Pages/Home/Home";
 import TopNavbar from "./component/Common/Navbar/TopNavBar/TopNavbar";
@@ -157,6 +158,7 @@ const AppContent: React.FC = () => {
             <Route path="/profile/:userId" element={<Profile />} />
             <Route path="/memories" element={<Memories />} />
             <Route path="/memoriesworkstation/:workId" element={<MemoriesWorkStation />} />
+            <Route path="/chat-2.0" element={<ItineraryChat />} />
           </Route>
         </Routes>
       </div>
