@@ -1,6 +1,25 @@
 import APIService from "../Services/APIService";
 import { useCallback } from "react";
+import axios from "axios";
 import type { IItineraryDetails } from "../Interface/DataInterface/IItineraryData";
+import type IWeatherResponse from "../Interface/DataInterface/IWeatherResponse";
+
+interface IWeatherApiResponse {
+    current: {
+        temp_c: number;
+        condition: {
+            code: number;
+        };
+    };
+    forecast: {
+        forecastday: Array<{
+            day: {
+                daily_chance_of_rain: number;
+                daily_chance_of_snow: number;
+            };
+        }>;
+    };
+}
 
 const useItineraryAction = () => {
     const apiInstance = new APIService();
@@ -39,7 +58,42 @@ const useItineraryAction = () => {
         return res.data.filter((photo) => photo.trim().length > 0);
     }, []);
 
-    return { fetchItineraryForUser, genrateItineraryInvitationLink, isValidInvitationLink, addMemberToItinerary, fetchPlacePhotos };
+    const weatherForPlace = useCallback(async (placeName : string) : Promise<IWeatherResponse> => {
+        const { data } = await axios.get<IWeatherApiResponse>("https://api.weatherapi.com/v1/forecast.json", {
+            params: {
+                key: "2526aeda547a400e9d0150004262112",
+                q: placeName,
+                days: 1,
+            },
+        });
+        const current = data.current;
+        const forecastDay = data.forecast.forecastday[0]?.day;
+        if (!current || !forecastDay) {
+            throw new Error("WeatherAPI returned incomplete weather data.");
+        }
+
+        let condition : "sunny" | "cloudy" | "rainy" | "snowy" | "stormy"  = "sunny";
+        if(current.condition.code === 1000) {
+            condition = "sunny";
+        } else if(current.condition.code === 1003) {
+            condition = "cloudy";
+        } else if(current.condition.code === 1183) {
+            condition = "rainy";
+        } else if(current.condition.code === 1210) {
+            condition = "snowy";
+        } else if(current.condition.code === 1273) {
+            condition = "stormy";
+        }
+        const obj: IWeatherResponse = {
+            temperature: current.temp_c,
+            condition,
+            chanceOfRain: forecastDay.daily_chance_of_rain,
+            chanceOfSnow: forecastDay.daily_chance_of_snow,
+        };
+        return obj;
+    },[]);
+
+    return { fetchItineraryForUser, genrateItineraryInvitationLink, isValidInvitationLink, addMemberToItinerary, fetchPlacePhotos, weatherForPlace };
 };
 
 export default useItineraryAction;
