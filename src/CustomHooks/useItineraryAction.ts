@@ -93,7 +93,12 @@ const useItineraryAction = () => {
         return obj;
     },[]);
 
-    return { fetchItineraryForUser, genrateItineraryInvitationLink, isValidInvitationLink, addMemberToItinerary, fetchPlacePhotos, weatherForPlace };
+    const questionAsked = async (placeName: string, userMessage: string) => {
+        const response = await apiInstance.getRequest<any>("itinerary/questionAnswerItinerary", { placeName, userMessage });
+        return response.data;
+    }
+
+    return { fetchItineraryForUser, genrateItineraryInvitationLink, isValidInvitationLink, addMemberToItinerary, fetchPlacePhotos, weatherForPlace, questionAsked };
 };
 
 export default useItineraryAction;

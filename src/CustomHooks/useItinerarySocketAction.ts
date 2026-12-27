@@ -36,10 +36,6 @@ const useItinerarySocketAction = () => {
         setItineraryMessages(prev => [...prev, { userMessage: message, agentMessage: null }]);
     };
 
-    const sendUserQuestionToAgent = (message: string, userId: string) => {
-        
-    };
-
     const setIsSelectedItineraryHandler = async (id: number) => {
         setIsLoading(true);
         itineraryIdRef.current = id;
