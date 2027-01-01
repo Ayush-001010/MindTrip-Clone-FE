@@ -20,6 +20,12 @@ const ActivityPlaceName: React.FC<IActivityPlaceName> = () => {
     const [placeOptions, setPlaceOptions] = useState<IPlaceOption[]>([]);
     const { blogActivity } = useGetActivityCardData();
 
+    const editHandler = () => {
+        setLongitude(0);
+        setLatitude(0);
+        setPlaceName("");
+    };
+
     useEffect(() => {
         if (blogActivity && blogActivity.placeName && blogActivity.coordinates.longitude && blogActivity.coordinates.latitude) {
             setPlaceName(blogActivity.placeName || "");
@@ -46,15 +52,16 @@ const ActivityPlaceName: React.FC<IActivityPlaceName> = () => {
         }, 500);
         return () => clearTimeout(timeObj);
     },[placeName]);
+    
     return (
         <section className="flex w-full items-center">
             {mode === "create" && (
                 <>
                     { (longitude === 0 && latitude === 0) && <AddPlaceName setPlaceName={setPlaceName} placeName={placeName} placeOptions={placeOptions} setLongitude={setLongitude} setLatitude={setLatitude}/> }
-                    { (longitude > 0 && latitude > 0) && <ShowPlaceName placeName={placeName} longitude={longitude} latitude={latitude} /> }
+                    { (longitude > 0 && latitude > 0) && <ShowPlaceName editHandler={editHandler} placeName={placeName} longitude={longitude} latitude={latitude} /> }
                 </> 
             )}
-            {mode === "preview" && (longitude > 0 && latitude > 0) && <ShowPlaceName placeName={placeName} longitude={longitude} latitude={latitude} />}
+            {mode === "preview" && (longitude > 0 && latitude > 0) && <ShowPlaceName editHandler={editHandler} placeName={placeName} longitude={longitude} latitude={latitude} />}
         </section>
     );
 };

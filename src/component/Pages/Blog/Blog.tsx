@@ -169,6 +169,7 @@ const Blog: React.FC<IBlog> = () => {
                 } as IBlogData;
             });
         } else {
+            console.log("Updating field:", fieldName, "with value:", value);
             setBlogValue((prev: IBlogData | null) => {
                 if (!prev) return prev;
                 return {

@@ -19,6 +19,7 @@ This project uses Tailwind CSS v4 (`@import "tailwindcss";` in `src/index.css`, 
 3. When custom CSS is unavoidable, put it in `src/index.css` (inside `@theme`, `@layer`, or `@keyframes`), keep it minimal, and add a one-line comment explaining why Tailwind was not enough.
 4. Use arbitrary values (`w-[342px]`, `bg-[#27272a]`) before reaching for custom CSS.
 5. For antd components, use the `ConfigProvider` theme (see `Form.tsx`), `size`, and `className` props instead of overriding antd class names in CSS.
+6. When styling buttons, include the Tailwind `cursor-pointer` class.
 
 ## Design System (match existing components)
 
@@ -29,7 +30,7 @@ Dark theme, consistent with `Header`, `UploadVisualForm` and `ThumbnailForm`:
 | Card | `rounded-xl border border-zinc-800 bg-zinc-900/80 p-3 shadow-md shadow-black/30 hover:border-zinc-700` |
 | Field label | `text-[10px] font-semibold uppercase tracking-wider text-zinc-400` |
 | Text input | `w-full rounded-md border border-zinc-700 bg-zinc-800/60 px-2.5 py-1.5 text-sm text-zinc-100 placeholder:text-zinc-500 focus:border-violet-400 focus:outline-none focus:ring-1 focus:ring-violet-400/50` |
-| Primary button | `rounded-lg bg-violet-500 px-6 py-2 text-sm font-semibold text-white hover:bg-violet-400 active:scale-95 disabled:cursor-not-allowed disabled:bg-zinc-800 disabled:text-zinc-500` |
+| Primary button | `cursor-pointer rounded-lg bg-violet-500 px-6 py-2 text-sm font-semibold text-white hover:bg-violet-400 active:scale-95 disabled:cursor-not-allowed disabled:bg-zinc-800 disabled:text-zinc-500` |
 | Large CTA button | same as primary, bigger: `px-8 py-3 text-base` |
 | Dashed empty/upload state | `border-2 border-dashed border-zinc-700 hover:border-violet-400 hover:bg-violet-500/10` |
 | Icon / remove button hover | `hover:bg-zinc-700 hover:text-white` |

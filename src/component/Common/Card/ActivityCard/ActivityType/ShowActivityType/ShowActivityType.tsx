@@ -4,8 +4,11 @@ import { TbBrandTripadvisor } from "react-icons/tb";
 import { GiMountainClimbing } from "react-icons/gi";
 import { MdTempleBuddhist } from "react-icons/md";
 import { GiSpeedBoat } from "react-icons/gi";
+import { MdOutlineEdit } from "react-icons/md";
+import { useGetBlogContext } from "../../../../../Pages/Blog/Blog";
 
-const ShowActivityType: React.FC<IShowActivityType> = ({ activityType }) => {
+const ShowActivityType: React.FC<IShowActivityType> = ({ activityType, editHandler }) => {
+    const { mode } = useGetBlogContext();
 
     const genratedIcon = () => {
         switch (activityType) {
@@ -22,9 +25,12 @@ const ShowActivityType: React.FC<IShowActivityType> = ({ activityType }) => {
         }
     }
     return (
-        <section className="flex w-full items-center gap-2 text-lg font-semibold text-[#f8f9fa]">
+        <section className="flex w-full justify-start items-center gap-2 text-md font-semibold text-[#adb5bd]">
             <span className="text-gray-400">{genratedIcon()}</span>
             <p>{activityType}</p>
+            {mode === "create" && (
+                <MdOutlineEdit className="shrink-0 text-gray-400 text-sm cursor-pointer" onClick={editHandler} />
+            )}
         </section>
     );
 };

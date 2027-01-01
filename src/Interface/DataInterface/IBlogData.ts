@@ -16,6 +16,11 @@ export default interface IBlogData {
     numberOfLikes?: number;
     id?: string;
     userID?: string;
+    startingPoint: string;
+    endingPoint: string;
+    coverImage: string | File;
+    coverImageAspect: number;
+    rectangleImage: string | File;
 }
 
 export interface IBlogActivite {

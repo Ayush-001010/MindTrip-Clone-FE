@@ -35,9 +35,9 @@ const Activity: React.FC<IActivity> = ({ indexNumber , blogActivity }) => {
     }, [blogActivity]);
 
     return (
-        <section className="w-full">
+        <section className="w-full shadow-sm shadow-black/30 rounded-lg p-1">
             <ActivityCard indexNumber={indexNumber} blogActivity={blogActivity} itSubActivity={false}>
-                <section className="flex w-full items-start gap-4">
+                <section className="flex items-start gap-4">
                     <ActivityCard.ActivityImage />
                     <section className="flex min-w-0 flex-1 flex-col gap-2 p-2">
                         <ActivityCard.ActivityPlaceName />
@@ -58,7 +58,7 @@ const Activity: React.FC<IActivity> = ({ indexNumber , blogActivity }) => {
                             return (
                                 <section key={index} className="p-3 sm:p-8">
                                     <ActivityCard indexNumber={indexNumber} blogActivity={blogActivity} itSubActivity={true}>
-                                        <section className="flex w-full items-start gap-4">
+                                        <section className="flex items-start gap-4">
                                             <ActivityCard.ActivityImage />
                                             <section className="flex min-w-0 flex-1 flex-col gap-2">
                                                 <ActivityCard.ActivityPlaceName />

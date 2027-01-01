@@ -10,6 +10,10 @@ const ActivityAmount: React.FC<IActivityAmount> = () => {
     const [activityAmount, setActivityAmount] = useState<number | null>(null);
     const { blogActivity } = useGetActivityCardData();
 
+    const editHandler = () => {
+        setActivityAmount(null);
+    };
+
     useEffect(() => {
         if (blogActivity && blogActivity.amountSpent !== 0) {
             setActivityAmount(blogActivity.amountSpent);
@@ -22,7 +26,7 @@ const ActivityAmount: React.FC<IActivityAmount> = () => {
                 <AddActivityAmount setActivityAmount={setActivityAmount} />
             )}
             { ( mode === "preview" || activityAmount !== null) && (
-                <ShowActivityAmount amount={activityAmount ?? 0} />
+                <ShowActivityAmount amount={activityAmount ?? 0} editHandler={editHandler} />
             )}
         </div>
     );

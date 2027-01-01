@@ -9,6 +9,7 @@ const ActivityImage: React.FC<IActivityImage> = () => {
     const { mode } = useGetBlogContext();
     const [, setImageFiles] = useState<File[]>([]);
     const { blogActivity } = useGetActivityCardData();
+    console.log(blogActivity?.images);
     const images = (blogActivity?.images ?? []) as unknown[];
     const savedImageURLs = images.filter((img): img is string => typeof img === "string");
     const pendingImageFiles = images.filter((img): img is File => img instanceof File);

@@ -8,6 +8,8 @@ import type { IPhotoOrVideoBlogVideo, IThumbnailBlogVideo } from "../component/P
 
 import type { IGenerateVideoResponse } from "../component/Pages/BlogVideoCreation/Reel/IStoryboard";
 import type { IBlogWorkData } from "../Interface/DataInterface/IBlogData";
+import axios from "axios";
+import type { IPlaceOption } from "../component/Common/Card/ActivityCard/ActivityPlaceName/ActivityPlaceName";
 
 export interface IGenerateVideoPayload {
     blogId: string;
@@ -109,7 +111,7 @@ const useBlogAction = () => {
         const apiInstance = new APIService();
         const response = await apiInstance.getRequest("/blog/top-five");
         return response;
-    }
+    };
 
     const getProfileAndTitle = async (key: string) => {
         const apiInstance = new APIService();
@@ -118,7 +120,7 @@ const useBlogAction = () => {
             { key }
         );
         return response.success && response.data ? response.data : [];
-    }
+    };
 
     const searchMetaData = async (key: string) => {
         const apiInstance = new APIService();
@@ -127,7 +129,7 @@ const useBlogAction = () => {
             { key }
         );
         return response.success && response.data ? response.data : [];
-    }
+    };
 
     const fetchBlogs = async (_: IFetchBlogFilter) => {
         const apiInstance = new APIService();
@@ -135,13 +137,13 @@ const useBlogAction = () => {
             "userId" : userID?.toString() || ""
         });
         return response;
-    }
+    };
 
     const fetchBlogById = async (blogId: string) => {
         const apiInstance = new APIService();
         const response = await apiInstance.getRequest<IBlogData>(`/blog/fetch/${blogId}`);
         return response;
-    }
+    };
 
     const getBlogPlaces = async (blogId: string) => {
         const apiInstance = new APIService();
@@ -149,7 +151,7 @@ const useBlogAction = () => {
             blogId
         });
         return response.success && response.data ? response.data : [];
-    }
+    };
 
     const genrateVideo = async ({ blogId, photosOrVideos, thumbnails }: IGenerateVideoPayload) => {
         const apiInstance = new APIService();
@@ -170,7 +172,7 @@ const useBlogAction = () => {
         // The backend returns the result at the top level rather than under `data`.
         const response = await apiInstance.postRequest<unknown>("/blogVideoGenration/genrate", formData);
         return response as unknown as Partial<IGenerateVideoResponse> & { success: boolean; error?: string };
-    }
+    };
 
     const fetchUserBlogWork = async () : Promise<{success:boolean; data?: IBlogWorkData[]}> => {
         const apiInstance = new APIService();
@@ -178,7 +180,7 @@ const useBlogAction = () => {
             userId: userID?.toString() || ""
         });
         return response.success && response.data ? { success: true, data: response.data } : { success: false };
-    }
+    };
 
     const createBlogWork = async () : Promise<{success:boolean; data?: number}> => {
         const apiInstance = new APIService();
@@ -186,9 +188,25 @@ const useBlogAction = () => {
             userId: userID?.toString() || ""
         });
         return response.success && response.data ? { success: true, data: response.data } : { success: false };
-    }
+    };
+
+    const searchPlaceName = async (placeName: string) => {
+        const response = await axios.get(`https://api.maptiler.com/geocoding/${placeName}.json?key=gvBWK8FAy2ynzJcqqJV7&limit=10`);
+        const {features} = response.data;
+        const options: IPlaceOption[] = [];
+
+        features.forEach((feature: any) => {
+            options.push({
+                place_name: feature.place_name,
+                longitude: feature.geometry.coordinates[0],
+                latitude: feature.geometry.coordinates[1],
+            });
+        });
+        
+        return options;
+    };
     
-    return { getMetaData, saveBlog, getTopFiveBlogs, getProfileAndTitle, searchMetaData, fetchBlogs, fetchBlogById, getBlogPlaces, genrateVideo, fetchUserBlogWork, createBlogWork };
+    return { getMetaData, saveBlog, getTopFiveBlogs, getProfileAndTitle, searchMetaData, fetchBlogs, fetchBlogById, getBlogPlaces, genrateVideo, fetchUserBlogWork, createBlogWork, searchPlaceName };
 }
 
 export default useBlogAction;

@@ -10,6 +10,10 @@ const ActivityType: React.FC<IActivityType> = ({ }) => {
     const [activityType, setActivityType] = useState<string | null>(null);
     const { blogActivity } = useGetActivityCardData();
 
+    const editHandler = () => {
+        setActivityType(null);
+    };
+
     useEffect(() => {
         if (blogActivity && blogActivity.activityType !== "") {
             setActivityType(blogActivity.activityType);
@@ -21,11 +25,11 @@ const ActivityType: React.FC<IActivityType> = ({ }) => {
             {mode === "create" && (
                 <>
                     {!activityType && <AddActivityType setActivityType={setActivityType} />}
-                    {activityType && <ShowActivityType activityType={activityType} />}
+                    {activityType && <ShowActivityType activityType={activityType} editHandler={editHandler} />}
                 </>
             )}
             {mode === "preview" && (
-                <ShowActivityType activityType={activityType} />
+                <ShowActivityType activityType={activityType} editHandler={editHandler} />
             )}
         </section>
     );

@@ -1,6 +1,6 @@
 import React from "react";
 import type IAddActivityType from "./IAddActivityType";
-import { Select } from "antd";
+import { ConfigProvider, Select } from "antd";
 import { useGetActivityCardData } from "../../ActivityCard";
 import { useGetBlogContext } from "../../../../../Pages/Blog/Blog";
 import { TbBrandTripadvisor } from "react-icons/tb";
@@ -47,6 +47,26 @@ const activityTypeOptions = [
     { value: "Bonfire", label: <span className="flex items-center gap-2"><MdOutlineLocalFireDepartment /> Bonfire</span> },
 ];
 
+const selectTheme = {
+    token: {
+        colorBgContainer: "transparent",
+        colorBgElevated: "#18181b",
+        colorBorder: "#d1d5db",
+        colorPrimary: "#e4e4e7",
+        colorPrimaryHover: "#d4d4d8",
+        colorText: "#e9ecef",
+        colorTextPlaceholder: "#9ca3af",
+        colorTextQuaternary: "#d4d4d8",
+    },
+    components: {
+        Select: {
+            optionActiveBg: "#27272a",
+            optionSelectedBg: "#3f3f46",
+            optionSelectedColor: "#fff",
+        },
+    },
+};
+
 const AddActivityType: React.FC<IAddActivityType> = ({ setActivityType }) => {
     const { saveChangeToBlog } = useGetBlogContext();
     const { indexNumber } = useGetActivityCardData();
@@ -57,13 +77,15 @@ const AddActivityType: React.FC<IAddActivityType> = ({ setActivityType }) => {
     };
     return (
         <section className="flex w-full flex-col">
-            <Select
-                placeholder="Select activity type"
-                options={activityTypeOptions}
-                onChange={(value) => changeHandler(value)}
-                className="w-[200px]  [&_.ant-select-arrow]:!text-[#fff] [&_.ant-select-selection-item]:!text-sm [&_.ant-select-selection-item]:!text-[#e9ecef] [&_.ant-select-selection-placeholder]:!text-sm [&_.ant-select-selection-placeholder]:!text-gray-400 [&_.ant-select-selector]:!min-h-8 [&_.ant-select-selector]:!rounded-none [&_.ant-select-selector]:!border-0 [&_.ant-select-selector]:!border-b [&_.ant-select-selector]:!border-gray-300 [&_.ant-select-selector]:!bg-transparent [&_.ant-select-selector]:!px-0 [&_.ant-select-selector]:!py-0 [&_.ant-select-selector]:!shadow-none"
-                classNames={{ popup: { root: "!bg-transparent !border !border-gray-700 [&_.ant-select-item]:!bg-transparent [&_.ant-select-item]:!text-gray-400 [&_.ant-select-item-option-active]:!text-[#e9ecef] [&_.ant-select-item-option-selected]:!text-[#fff] [&_.ant-select-item-option-selected]:!font-semibold" } }}
-            />
+            <ConfigProvider theme={selectTheme}>
+                <Select
+                    variant="underlined"
+                    placeholder="Select activity type"
+                    options={activityTypeOptions}
+                    onChange={(value) => changeHandler(value)}
+                    className="w-[200px] max-w-full"
+                />
+            </ConfigProvider>
         </section>
     );
 };

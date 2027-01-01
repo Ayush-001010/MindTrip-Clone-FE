@@ -7,14 +7,27 @@ import ShowActivityDuration from "./ShowActivityDuration/ShowActivityDuration";
 import { useGetActivityCardData } from "../ActivityCard";
 
 const ActivityDuration: React.FC<IActivityDuration> = ({}) => {
-    const {mode} = useGetBlogContext();
+    const {mode , blogValue} = useGetBlogContext();
     const [value, setValue] = useState<[moment.Moment, moment.Moment] | null>(null);
     const { blogActivity } = useGetActivityCardData();
+    const [stopNumber , setStopNumber] = useState<number>(0);
+
+    const editHandler = () => {
+        setValue(null);
+    }
 
     useEffect(() => {
         if (blogActivity && blogActivity.time) {
             const [start, end] = blogActivity.time.split(" - ");
             setValue([moment(start, "HH:mm"), moment(end, "HH:mm")]);
+            let stopNum = 0;
+            blogValue.activities.forEach((activity) => {
+                stopNum+=1;
+                if(activity.day === blogActivity.day && activity.index === blogActivity.index) {
+                    setStopNumber(stopNum);
+                    return;
+                }
+            });
         } else {
             setValue(null);
         }
@@ -25,12 +38,12 @@ const ActivityDuration: React.FC<IActivityDuration> = ({}) => {
             {mode === "create" && (
                 <>
                     {(!value || value.length !== 2 || !value[0] || !value[1]) && <AddActivityDuration setValue={setValue}/>}
-                    {(value && value.length === 2 && value[0] && value[1]) && <ShowActivityDuration value={value}/>}
+                    {(value && value.length === 2 && value[0] && value[1]) && <ShowActivityDuration stopNumber={stopNumber} value={value} editHandler={editHandler}/>}
                 </>
             )}
             {mode === "preview" && (
                 <>
-                    <ShowActivityDuration value={value}/>
+                    <ShowActivityDuration stopNumber={stopNumber} value={value} editHandler={editHandler}/>
                 </>
             )}
         </section>

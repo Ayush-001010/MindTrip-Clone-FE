@@ -25,7 +25,7 @@ const ShowImages: React.FC<IShowImages> = ({ imagesURL, imageFiles }) => {
         >
             {allImages.map((src, index) => (
                 <SwiperSlide key={`image-${index}`}>
-                    <Image src={src} alt={`activity-image-${index}`} className="h-full w-full object-cover rounded-xl shadow-lg shadow-slate-400/40" />
+                    <Image src={src} alt={`activity-image-${index}`} width="100%" height="100%" className="rounded-xl object-cover shadow-lg shadow-slate-400/40" />
                 </SwiperSlide>
             ))}
         </Swiper>

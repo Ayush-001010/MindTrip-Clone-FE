@@ -13,6 +13,10 @@ const ActivityNotes: React.FC<IActivityNotes> = () => {
     const { saveChangeToBlog } = useGetBlogContext();
     const { indexNumber } = useGetActivityCardData();
 
+    const editHandler = () => {
+        setIsStopEditing(false);
+    };
+
     useEffect(() => {
         if (blogActivity && blogActivity.description.length > 0) {
             setNotes(blogActivity.description);
@@ -34,10 +38,10 @@ const ActivityNotes: React.FC<IActivityNotes> = () => {
             {mode === "create" && (
                 <>
                     {!isStopEditing && <AddActivityNotes setNotes={setNotes} setIsStopEditing={setIsStopEditing} />}
-                    {isStopEditing && notes !== "" && <ShowActivityNotes notes={notes} />}
+                    {isStopEditing && notes !== "" && <ShowActivityNotes notes={notes} editHandler={editHandler} />}
                 </>
             )}
-            {mode === "preview" && notes !== "" && <ShowActivityNotes notes={notes} />}
+            {mode === "preview" && notes !== "" && <ShowActivityNotes notes={notes} editHandler={editHandler} />}
         </div>
     );
 };

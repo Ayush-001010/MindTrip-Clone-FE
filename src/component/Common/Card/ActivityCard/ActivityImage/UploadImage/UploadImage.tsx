@@ -8,7 +8,7 @@ import { useGetBlogContext } from "../../../../../Pages/Blog/Blog";
 
 const { Dragger } = Upload;
 
-const UploadImage: React.FC<IUploadImage> = ({ setImageFiles }) => {
+const UploadImage: React.FC<IUploadImage> = ({ setImageFiles, imageField = "images" }) => {
     const [messageApi, contextHolder] = message.useMessage();
     const [fileList, setFileList] = useState<UploadFile[]>([]);
     const { saveChangeToBlog } = useGetBlogContext();
@@ -30,8 +30,8 @@ const UploadImage: React.FC<IUploadImage> = ({ setImageFiles }) => {
             setFileList(info.fileList);
             const files = info.fileList.map(file => file.originFileObj).filter(Boolean) as File[];
             setImageFiles(files);
-            // keep raw File objects here, saveBlog needs them to upload to S3 before replacing with real URLs
-            saveChangeToBlog("activities", files, indexNumber, "images");
+            // Keep raw File objects for the selected image field.
+            saveChangeToBlog("activities", files, indexNumber, imageField);
         },
         onDrop(e) {
             console.log('Dropped files', e.dataTransfer.files);
