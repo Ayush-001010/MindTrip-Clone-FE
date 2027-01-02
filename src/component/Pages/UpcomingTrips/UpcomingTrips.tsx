@@ -11,6 +11,8 @@ interface IUpcomingTrip {
   endDate: string | null;
   budget: number | null;
   tripItinerary: string | null;
+  hotelStatus: "notSelected" | "notBooked" | "booked";
+  flightStatus: "notSelected" | "notBooked" | "booked";
 }
 
 type FilterType = "All Trips" | "In Planning" | "Ready";
@@ -90,20 +92,75 @@ const UpcomingTrips: React.FC = () => {
     document.body.style.overflow = "hidden";
 
     return () => {
-        document.body.style.overflow = previousOverflow;
+      document.body.style.overflow = previousOverflow;
     };
-}, [selectedTrip]);
-useEffect(() => {
+  }, [selectedTrip]);
+  useEffect(() => {
     if (selectedTrip) {
-        modalScrollRef.current?.scrollTo({
-            top: 0,
-            behavior: "auto"
-        });
+      modalScrollRef.current?.scrollTo({
+        top: 0,
+        behavior: "auto",
+      });
     }
-}, [selectedTrip?.id]);
+  }, [selectedTrip?.id]);
 
   const isReady = (trip: IUpcomingTrip) => {
-    return Boolean(trip.tripItinerary);
+    const preparation = getTripPreparation(trip);
+
+    return preparation.completedCount === preparation.totalCount;
+  };
+  const getTripPreparation = (trip: IUpcomingTrip) => {
+    const items = [
+      {
+        key: "dates",
+        title: "Travel dates",
+        description: "Choose when you want to travel",
+        completed: Boolean(trip.startDate && trip.endDate),
+      },
+      {
+        key: "budget",
+        title: "Travel budget",
+        description: "Set your trip budget",
+        completed: trip.budget != null,
+      },
+      {
+        key: "itinerary",
+        title: "Travel itinerary",
+        description: "Create your day-wise travel plan",
+        completed: Boolean(trip.tripItinerary),
+      },
+      {
+        key: "flight",
+        title: "Flight / Transport",
+        description:
+          trip.flightStatus === "booked"
+            ? "Your transport is booked"
+            : trip.flightStatus === "notBooked"
+            ? "Transport selected, booking pending"
+            : "You haven't selected your transport",
+        completed: trip.flightStatus === "booked",
+      },
+      {
+        key: "hotel",
+        title: "Accommodation",
+        description:
+          trip.hotelStatus === "booked"
+            ? "Your accommodation is booked"
+            : trip.hotelStatus === "notBooked"
+            ? "Hotel selected, booking pending"
+            : "You haven't selected your accommodation",
+        completed: trip.hotelStatus === "booked",
+      },
+    ];
+
+    const completedCount = items.filter((item) => item.completed).length;
+
+    return {
+      items,
+      completedCount,
+      totalCount: items.length,
+      progress: Math.round((completedCount / items.length) * 100),
+    };
   };
 
   const readyCount = trips.filter(isReady).length;
@@ -155,18 +212,16 @@ useEffect(() => {
     return 15;
   };
 
-
   const parseItinerary = (trip: IUpcomingTrip) => {
     if (!trip.tripItinerary) return null;
 
     try {
-        return JSON.parse(trip.tripItinerary);
+      return JSON.parse(trip.tripItinerary);
     } catch (error) {
-        console.error("Unable to parse itinerary:", error);
-        return null;
+      console.error("Unable to parse itinerary:", error);
+      return null;
     }
-};
-
+  };
 
   return (
     <div className="min-h-screen bg-[#04080f] px-5 py-8 text-white sm:px-8 lg:px-10">
@@ -195,45 +250,42 @@ useEffect(() => {
           </button>
         </div>
 
+        {/* Your adventures, search and filters */}
 
-{/* Your adventures, search and filters */}
+        {/* Your adventures, search and filters */}
+        <div className="mb-8 mt-10 flex w-full flex-col gap-4 md:flex-row md:items-center">
+          {/* Left side: Heading */}
+          <h2 className="shrink-0 text-2xl font-semibold">Your adventures</h2>
 
-{/* Your adventures, search and filters */}
-<div className="mb-8 mt-10 flex w-full flex-col gap-4 md:flex-row md:items-center">
+          {/* Right side: Search and filters */}
+          <div className="ml-auto flex w-full min-w-0 flex-wrap items-center justify-end gap-2 md:w-auto md:flex-nowrap">
+            <input
+              type="text"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search your trips..."
+              className="h-12 w-56 shrink-0 rounded-xl border border-white/10 bg-[#18191d] px-4 text-sm text-white outline-none placeholder:text-gray-500 focus:border-[#B99AFF]"
+            />
 
-    {/* Left side: Heading */}
-    <h2 className="shrink-0 text-2xl font-semibold">
-        Your adventures
-    </h2>
-
-    {/* Right side: Search and filters */}
-    <div className="ml-auto flex w-full min-w-0 flex-wrap items-center justify-end gap-2 md:w-auto md:flex-nowrap">
-
-        <input
-            type="text"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search your trips..."
-            className="h-12 w-56 shrink-0 rounded-xl border border-white/10 bg-[#18191d] px-4 text-sm text-white outline-none placeholder:text-gray-500 focus:border-[#B99AFF]"
-        />
-
-        <div className="flex shrink-0 items-center gap-2">
-            {(["All Trips", "In Planning", "Ready"] as FilterType[]).map((filter) => (
-                <button
+            <div className="flex shrink-0 items-center gap-2">
+              {(["All Trips", "In Planning", "Ready"] as FilterType[]).map(
+                (filter) => (
+                  <button
                     key={filter}
                     onClick={() => setActiveFilter(filter)}
                     className={`h-12 whitespace-nowrap rounded-xl px-4 text-xs font-medium transition ${
-                        activeFilter === filter
-                            ? "bg-[#34264a] text-[#D5BEFF] ring-1 ring-[#B99AFF]/40"
-                            : "border border-white/10 bg-[#18191d] text-gray-400 hover:text-white"
+                      activeFilter === filter
+                        ? "bg-[#34264a] text-[#D5BEFF] ring-1 ring-[#B99AFF]/40"
+                        : "border border-white/10 bg-[#18191d] text-gray-400 hover:text-white"
                     }`}
-                >
+                  >
                     {filter}
-                </button>
-            ))}
+                  </button>
+                )
+              )}
+            </div>
+          </div>
         </div>
-    </div>
-</div>
 
         {/* Loading and error states */}
         {loading ? (
@@ -276,6 +328,7 @@ useEffect(() => {
               const index = trips.findIndex((item) => item.id === trip.id);
               const theme = themes[index % themes.length];
               const ready = isReady(trip);
+              const preparation = getTripPreparation(trip);
               const progress = getProgress(trip);
 
               return (
@@ -297,7 +350,7 @@ useEffect(() => {
                           ready ? "text-green-200" : "text-purple-200"
                         }`}
                       >
-                        {ready ? "✓ ITINERARY READY" : "✦ IN PLANNING"}
+                        {ready ? "✓ READY TO GO" : "✦ PREPARATION NEEDED"}
                       </span>
 
                       <span className="text-3xl">{theme.icon}</span>
@@ -345,26 +398,79 @@ useEffect(() => {
                           className="text-sm font-medium"
                           style={{ color: theme.accent }}
                         >
-                          {ready ? "Ready to go" : "In progress"}
+                          {ready ? "Ready to go" : "Needs preparation"}
                         </p>
                       </div>
                     </div>
 
-                    {/* Progress */}
-                    <div className="mb-5">
-                      <div className="mb-2 flex justify-between text-xs">
-                        <span className="text-gray-400">Planning progress</span>
-                        <span style={{ color: theme.accent }}>{progress}%</span>
+                    {/* Trip Preparation Checklist */}
+                    <div className="mb-5 rounded-xl border border-white/10 bg-[#111318] p-4">
+                      <div className="mb-3 flex items-center justify-between gap-3">
+                        <div>
+                          <h4 className="text-sm font-semibold text-white">
+                            Trip preparation
+                          </h4>
+                          <p className="mt-1 text-xs text-gray-500">
+                            A few things to take care of before your trip.
+                          </p>
+                        </div>
+
+                        <span
+                          className="shrink-0 text-sm font-semibold"
+                          style={{ color: theme.accent }}
+                        >
+                          {preparation.completedCount}/{preparation.totalCount}
+                        </span>
                       </div>
 
-                      <div className="h-1.5 overflow-hidden rounded-full bg-[#303036]">
+                      {/* Progress bar */}
+                      <div className="mb-4 h-1.5 overflow-hidden rounded-full bg-[#303036]">
                         <div
                           className="h-full rounded-full transition-all duration-500"
                           style={{
-                            width: `${progress}%`,
+                            width: `${preparation.progress}%`,
                             backgroundColor: theme.accent,
                           }}
                         />
+                      </div>
+
+                      {/* Preparation items */}
+                      <div className="space-y-3">
+                        {preparation.items.map((item) => (
+                          <div
+                            key={item.key}
+                            className="flex items-center gap-3"
+                          >
+                            <div
+                              className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full ${
+                                item.completed
+                                  ? "bg-emerald-500/15 text-emerald-400"
+                                  : "bg-amber-500/10 text-amber-400"
+                              }`}
+                            >
+                              {item.completed ? "✓" : "!"}
+                            </div>
+
+                            <div className="min-w-0 flex-1">
+                              <p className="text-xs font-medium text-gray-200">
+                                {item.title}
+                              </p>
+                              <p className="mt-0.5 text-[11px] leading-relaxed text-gray-500">
+                                {item.description}
+                              </p>
+                            </div>
+
+                            <span
+                              className={`shrink-0 text-[10px] font-semibold ${
+                                item.completed
+                                  ? "text-emerald-400"
+                                  : "text-amber-400"
+                              }`}
+                            >
+                              {item.completed ? "Done" : "Pending"}
+                            </span>
+                          </div>
+                        ))}
                       </div>
                     </div>
 
@@ -392,431 +498,451 @@ useEffect(() => {
         )}
       </div>
 
-      
-
-
-{/* Trip Details Modal */}
-{selectedTrip &&
-    createPortal(
-        <div
+      {/* Trip Details Modal */}
+      {selectedTrip &&
+        createPortal(
+          <div
             onClick={() => setSelectedTrip(null)}
             style={{
-                position: "fixed",
-                inset: 0,
-                zIndex: 99999,
-                display: "grid",
-                placeItems: "center",
-                padding: "16px",
-                background: "rgba(0,0,0,0.82)",
-                backdropFilter: "blur(10px)"
+              position: "fixed",
+              inset: 0,
+              zIndex: 99999,
+              display: "grid",
+              placeItems: "center",
+              padding: "16px",
+              background: "rgba(0,0,0,0.82)",
+              backdropFilter: "blur(10px)",
             }}
-        >
+          >
             {/* Modal container: Header / Scroll area / Footer */}
             <div
-                role="dialog"
-                aria-modal="true"
-                aria-labelledby="trip-modal-title"
-                onClick={(e) => e.stopPropagation()}
-                style={{
-                    display: "grid",
-                    gridTemplateRows: "auto minmax(0, 1fr) auto",
-                    width: "100%",
-                    maxWidth: "760px",
-                    height: "min(88vh, 850px)",
-                    minHeight: 0,
-                    overflow: "hidden",
-                    border: "1px solid #343746",
-                    borderRadius: "18px",
-                    background: "#10141e",
-                    color: "#ffffff",
-                    boxShadow: "0 25px 80px rgba(0,0,0,0.65)"
-                }}
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="trip-modal-title"
+              onClick={(e) => e.stopPropagation()}
+              style={{
+                display: "grid",
+                gridTemplateRows: "auto minmax(0, 1fr) auto",
+                width: "100%",
+                maxWidth: "760px",
+                height: "min(88vh, 850px)",
+                minHeight: 0,
+                overflow: "hidden",
+                border: "1px solid #343746",
+                borderRadius: "18px",
+                background: "#10141e",
+                color: "#ffffff",
+                boxShadow: "0 25px 80px rgba(0,0,0,0.65)",
+              }}
             >
-                {/* HEADER - Fixed */}
-                <div
+              {/* HEADER - Fixed */}
+              <div
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  gap: "16px",
+                  padding: "18px 24px",
+                  borderBottom: "1px solid #303442",
+                  background: "#10141e",
+                }}
+              >
+                <div style={{ minWidth: 0 }}>
+                  <p
                     style={{
-                        display: "flex",
-                        alignItems: "center",
-                        justifyContent: "space-between",
-                        gap: "16px",
-                        padding: "18px 24px",
-                        borderBottom: "1px solid #303442",
-                        background: "#10141e"
+                      margin: 0,
+                      color: "#B99AFF",
+                      fontSize: "10px",
+                      fontWeight: 700,
+                      letterSpacing: "2px",
                     }}
+                  >
+                    YOUR ADVENTURE
+                  </p>
+
+                  <h2
+                    id="trip-modal-title"
+                    style={{
+                      margin: "5px 0 0",
+                      color: "#ffffff",
+                      fontSize: "20px",
+                      fontWeight: 700,
+                      lineHeight: 1.4,
+                    }}
+                  >
+                    {selectedTrip.name || "Untitled Trip"}
+                  </h2>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setSelectedTrip(null)}
+                  aria-label="Close modal"
+                  style={{
+                    flexShrink: 0,
+                    width: "36px",
+                    height: "36px",
+                    border: "none",
+                    borderRadius: "9px",
+                    background: "#252a37",
+                    color: "#ffffff",
+                    fontSize: "24px",
+                    cursor: "pointer",
+                  }}
                 >
-                    <div style={{ minWidth: 0 }}>
+                  ×
+                </button>
+              </div>
+
+              {/* SCROLLABLE MIDDLE SECTION */}
+              <div
+                ref={modalScrollRef}
+                style={{
+                  minHeight: 0,
+                  overflowY: "auto",
+                  overflowX: "hidden",
+                  padding: "20px 24px",
+                  overscrollBehavior: "contain",
+                  scrollbarWidth: "thin",
+                  scrollbarColor: "#8065a8 #171b25",
+                  WebkitOverflowScrolling: "touch",
+                }}
+              >
+                {/* Travel dates and budget */}
+                <div
+                  style={{
+                    display: "grid",
+                    gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
+                    gap: "12px",
+                    marginBottom: "24px",
+                  }}
+                >
+                  <div
+                    style={{
+                      padding: "14px",
+                      borderRadius: "12px",
+                      background: "#1b202b",
+                    }}
+                  >
+                    <p
+                      style={{ margin: 0, color: "#a1a1aa", fontSize: "12px" }}
+                    >
+                      Travel dates
+                    </p>
+
+                    <p
+                      style={{
+                        margin: "8px 0 0",
+                        color: "#ffffff",
+                        fontSize: "14px",
+                        fontWeight: 600,
+                      }}
+                    >
+                      {formatDate(selectedTrip.startDate)}
+                    </p>
+
+                    <p
+                      style={{
+                        margin: "3px 0 0",
+                        color: "#ffffff",
+                        fontSize: "14px",
+                        fontWeight: 600,
+                      }}
+                    >
+                      {formatDate(selectedTrip.endDate)}
+                    </p>
+                  </div>
+
+                  <div
+                    style={{
+                      padding: "14px",
+                      borderRadius: "12px",
+                      background: "#1b202b",
+                    }}
+                  >
+                    <p
+                      style={{ margin: 0, color: "#a1a1aa", fontSize: "12px" }}
+                    >
+                      Budget
+                    </p>
+
+                    <p
+                      style={{
+                        margin: "10px 0 0",
+                        color: "#ffffff",
+                        fontSize: "20px",
+                        fontWeight: 700,
+                      }}
+                    >
+                      {selectedTrip.budget != null
+                        ? `₹${selectedTrip.budget.toLocaleString("en-IN")}`
+                        : "Not set"}
+                    </p>
+                  </div>
+                </div>
+
+                {/* Itinerary */}
+                {(() => {
+                  const itinerary = parseItinerary(selectedTrip);
+
+                  if (!itinerary) {
+                    return (
+                      <p style={{ color: "#d1d5db", fontSize: "14px" }}>
+                        No saved itinerary available.
+                      </p>
+                    );
+                  }
+
+                  return (
+                    <div>
+                      <h3
+                        style={{
+                          margin: "0 0 10px",
+                          color: "#ffffff",
+                          fontSize: "18px",
+                          fontWeight: 700,
+                        }}
+                      >
+                        {itinerary.itineraryTitle || "Your Itinerary"}
+                      </h3>
+
+                      {itinerary.message && (
                         <p
-                            style={{
-                                margin: 0,
-                                color: "#B99AFF",
-                                fontSize: "10px",
-                                fontWeight: 700,
-                                letterSpacing: "2px"
-                            }}
+                          style={{
+                            margin: "0 0 20px",
+                            color: "#c4c9d4",
+                            fontSize: "13px",
+                            lineHeight: 1.7,
+                          }}
                         >
-                            YOUR ADVENTURE
+                          {itinerary.message}
                         </p>
+                      )}
 
-                        <h2
-                            id="trip-modal-title"
+                      {/* Day cards */}
+                      {Array.isArray(itinerary.days) &&
+                        itinerary.days.map((day: any, index: number) => (
+                          <div
+                            key={day.day ?? index}
                             style={{
-                                margin: "5px 0 0",
-                                color: "#ffffff",
-                                fontSize: "20px",
-                                fontWeight: 700,
-                                lineHeight: 1.4
+                              marginBottom: "14px",
+                              padding: "16px",
+                              border: "1px solid #303442",
+                              borderRadius: "13px",
+                              background: "#191e29",
                             }}
-                        >
-                            {selectedTrip.name || "Untitled Trip"}
-                        </h2>
-                    </div>
+                          >
+                            <div
+                              style={{
+                                display: "flex",
+                                alignItems: "center",
+                                gap: "12px",
+                                marginBottom: "16px",
+                              }}
+                            >
+                              <span
+                                style={{
+                                  display: "grid",
+                                  placeItems: "center",
+                                  width: "30px",
+                                  height: "30px",
+                                  flexShrink: 0,
+                                  borderRadius: "8px",
+                                  background: "#34264a",
+                                  color: "#D5BEFF",
+                                  fontWeight: 700,
+                                  fontSize: "13px",
+                                }}
+                              >
+                                {day.day ?? index + 1}
+                              </span>
 
-                    <button
-                        type="button"
-                        onClick={() => setSelectedTrip(null)}
-                        aria-label="Close modal"
-                        style={{
-                            flexShrink: 0,
-                            width: "36px",
-                            height: "36px",
-                            border: "none",
-                            borderRadius: "9px",
-                            background: "#252a37",
-                            color: "#ffffff",
-                            fontSize: "24px",
-                            cursor: "pointer"
-                        }}
-                    >
-                        ×
-                    </button>
-                </div>
-
-                {/* SCROLLABLE MIDDLE SECTION */}
-                <div
-                    ref={modalScrollRef}
-                    style={{
-                        minHeight: 0,
-                        overflowY: "auto",
-                        overflowX: "hidden",
-                        padding: "20px 24px",
-                        overscrollBehavior: "contain",
-                        scrollbarWidth: "thin",
-                        scrollbarColor: "#8065a8 #171b25",
-                        WebkitOverflowScrolling: "touch"
-                    }}
-                >
-                    {/* Travel dates and budget */}
-                    <div
-                        style={{
-                            display: "grid",
-                            gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
-                            gap: "12px",
-                            marginBottom: "24px"
-                        }}
-                    >
-                        <div
-                            style={{
-                                padding: "14px",
-                                borderRadius: "12px",
-                                background: "#1b202b"
-                            }}
-                        >
-                            <p style={{ margin: 0, color: "#a1a1aa", fontSize: "12px" }}>
-                                Travel dates
-                            </p>
-
-                            <p style={{ margin: "8px 0 0", color: "#ffffff", fontSize: "14px", fontWeight: 600 }}>
-                                {formatDate(selectedTrip.startDate)}
-                            </p>
-
-                            <p style={{ margin: "3px 0 0", color: "#ffffff", fontSize: "14px", fontWeight: 600 }}>
-                                {formatDate(selectedTrip.endDate)}
-                            </p>
-                        </div>
-
-                        <div
-                            style={{
-                                padding: "14px",
-                                borderRadius: "12px",
-                                background: "#1b202b"
-                            }}
-                        >
-                            <p style={{ margin: 0, color: "#a1a1aa", fontSize: "12px" }}>
-                                Budget
-                            </p>
-
-                            <p style={{ margin: "10px 0 0", color: "#ffffff", fontSize: "20px", fontWeight: 700 }}>
-                                {selectedTrip.budget != null
-                                    ? `₹${selectedTrip.budget.toLocaleString("en-IN")}`
-                                    : "Not set"}
-                            </p>
-                        </div>
-                    </div>
-
-                    {/* Itinerary */}
-                    {(() => {
-                        const itinerary = parseItinerary(selectedTrip);
-
-                        if (!itinerary) {
-                            return (
-                                <p style={{ color: "#d1d5db", fontSize: "14px" }}>
-                                    No saved itinerary available.
-                                </p>
-                            );
-                        }
-
-                        return (
-                            <div>
-                                <h3
-                                    style={{
-                                        margin: "0 0 10px",
-                                        color: "#ffffff",
-                                        fontSize: "18px",
-                                        fontWeight: 700
-                                    }}
-                                >
-                                    {itinerary.itineraryTitle || "Your Itinerary"}
-                                </h3>
-
-                                {itinerary.message && (
-                                    <p
-                                        style={{
-                                            margin: "0 0 20px",
-                                            color: "#c4c9d4",
-                                            fontSize: "13px",
-                                            lineHeight: 1.7
-                                        }}
-                                    >
-                                        {itinerary.message}
-                                    </p>
-                                )}
-
-                                {/* Day cards */}
-                                {Array.isArray(itinerary.days) &&
-                                    itinerary.days.map((day: any, index: number) => (
-                                        <div
-                                            key={day.day ?? index}
-                                            style={{
-                                                marginBottom: "14px",
-                                                padding: "16px",
-                                                border: "1px solid #303442",
-                                                borderRadius: "13px",
-                                                background: "#191e29"
-                                            }}
-                                        >
-                                            <div
-                                                style={{
-                                                    display: "flex",
-                                                    alignItems: "center",
-                                                    gap: "12px",
-                                                    marginBottom: "16px"
-                                                }}
-                                            >
-                                                <span
-                                                    style={{
-                                                        display: "grid",
-                                                        placeItems: "center",
-                                                        width: "30px",
-                                                        height: "30px",
-                                                        flexShrink: 0,
-                                                        borderRadius: "8px",
-                                                        background: "#34264a",
-                                                        color: "#D5BEFF",
-                                                        fontWeight: 700,
-                                                        fontSize: "13px"
-                                                    }}
-                                                >
-                                                    {day.day ?? index + 1}
-                                                </span>
-
-                                                <h4
-                                                    style={{
-                                                        margin: 0,
-                                                        color: "#ffffff",
-                                                        fontSize: "14px",
-                                                        fontWeight: 700
-                                                    }}
-                                                >
-                                                    {day.title || `Day ${index + 1}`}
-                                                </h4>
-                                            </div>
-
-                                            <div style={{ display: "grid", gap: "16px" }}>
-                                                {Array.isArray(day.activities) &&
-                                                    day.activities.map(
-                                                        (activity: any, activityIndex: number) => (
-                                                            <div
-                                                                key={activityIndex}
-                                                                style={{
-                                                                    paddingLeft: "12px",
-                                                                    borderLeft: "2px solid #A77BEB"
-                                                                }}
-                                                            >
-                                                                <div
-                                                                    style={{
-                                                                        display: "flex",
-                                                                        alignItems: "center",
-                                                                        justifyContent: "space-between",
-                                                                        gap: "8px"
-                                                                    }}
-                                                                >
-                                                                    <span
-                                                                        style={{
-                                                                            color: "#C5A3FF",
-                                                                            fontSize: "12px",
-                                                                            fontWeight: 700
-                                                                        }}
-                                                                    >
-                                                                        {activity.time || "Activity"}
-                                                                    </span>
-
-                                                                    {activity.crowded?.level && (
-                                                                        <span
-                                                                            style={{
-                                                                                padding: "4px 9px",
-                                                                                borderRadius: "20px",
-                                                                                background: "#303442",
-                                                                                color: "#e5e7eb",
-                                                                                fontSize: "10px",
-                                                                                whiteSpace: "nowrap"
-                                                                            }}
-                                                                        >
-                                                                            {activity.crowded.level} crowd
-                                                                        </span>
-                                                                    )}
-                                                                </div>
-
-                                                                <h5
-                                                                    style={{
-                                                                        margin: "6px 0 0",
-                                                                        color: "#ffffff",
-                                                                        fontSize: "14px",
-                                                                        fontWeight: 700
-                                                                    }}
-                                                                >
-                                                                    {activity.placeName || "Activity"}
-                                                                </h5>
-
-                                                                {activity.description && (
-                                                                    <p
-                                                                        style={{
-                                                                            display: "-webkit-box",
-                                                                            WebkitLineClamp: 2,
-                                                                            WebkitBoxOrient: "vertical",
-                                                                            overflow: "hidden",
-                                                                            margin: "5px 0 0",
-                                                                            color: "#c4c9d4",
-                                                                            fontSize: "12px",
-                                                                            lineHeight: 1.6
-                                                                        }}
-                                                                    >
-                                                                        {activity.description}
-                                                                    </p>
-                                                                )}
-
-                                                                {activity.coordinates?.latitude != null &&
-                                                                    activity.coordinates?.longitude != null && (
-                                                                        <a
-                                                                            href={`https://www.google.com/maps?q=${activity.coordinates.latitude},${activity.coordinates.longitude}`}
-                                                                            target="_blank"
-                                                                            rel="noopener noreferrer"
-                                                                            style={{
-                                                                                display: "inline-block",
-                                                                                marginTop: "7px",
-                                                                                color: "#C5A3FF",
-                                                                                fontSize: "12px",
-                                                                                fontWeight: 600,
-                                                                                textDecoration: "none"
-                                                                            }}
-                                                                        >
-                                                                            View map →
-                                                                        </a>
-                                                                    )}
-                                                            </div>
-                                                        )
-                                                    )}
-                                            </div>
-                                        </div>
-                                    ))}
-
-                                {/* Travel tips */}
-                                {Array.isArray(itinerary.travelTips) &&
-                                    itinerary.travelTips.length > 0 && (
-                                        <div
-                                            style={{
-                                                marginTop: "18px",
-                                                padding: "16px",
-                                                border: "1px solid #49365f",
-                                                borderRadius: "12px",
-                                                background: "#241b35"
-                                            }}
-                                        >
-                                            <h4
-                                                style={{
-                                                    margin: "0 0 12px",
-                                                    color: "#ffffff",
-                                                    fontSize: "14px",
-                                                    fontWeight: 700
-                                                }}
-                                            >
-                                                ✨ Travel Tips
-                                            </h4>
-
-                                            <ul
-                                                style={{
-                                                    margin: 0,
-                                                    paddingLeft: "18px",
-                                                    color: "#e0dce8",
-                                                    fontSize: "12px",
-                                                    lineHeight: 1.8
-                                                }}
-                                            >
-                                                {itinerary.travelTips.map(
-                                                    (tip: string, index: number) => (
-                                                        <li key={index}>{tip}</li>
-                                                    )
-                                                )}
-                                            </ul>
-                                        </div>
-                                    )}
+                              <h4
+                                style={{
+                                  margin: 0,
+                                  color: "#ffffff",
+                                  fontSize: "14px",
+                                  fontWeight: 700,
+                                }}
+                              >
+                                {day.title || `Day ${index + 1}`}
+                              </h4>
                             </div>
-                        );
-                    })()}
-                </div>
 
-                {/* FOOTER - Fixed */}
-                <div
-                    style={{
-                        padding: "14px 24px",
-                        borderTop: "1px solid #303442",
-                        background: "#10141e"
-                    }}
+                            <div style={{ display: "grid", gap: "16px" }}>
+                              {Array.isArray(day.activities) &&
+                                day.activities.map(
+                                  (activity: any, activityIndex: number) => (
+                                    <div
+                                      key={activityIndex}
+                                      style={{
+                                        paddingLeft: "12px",
+                                        borderLeft: "2px solid #A77BEB",
+                                      }}
+                                    >
+                                      <div
+                                        style={{
+                                          display: "flex",
+                                          alignItems: "center",
+                                          justifyContent: "space-between",
+                                          gap: "8px",
+                                        }}
+                                      >
+                                        <span
+                                          style={{
+                                            color: "#C5A3FF",
+                                            fontSize: "12px",
+                                            fontWeight: 700,
+                                          }}
+                                        >
+                                          {activity.time || "Activity"}
+                                        </span>
+
+                                        {activity.crowded?.level && (
+                                          <span
+                                            style={{
+                                              padding: "4px 9px",
+                                              borderRadius: "20px",
+                                              background: "#303442",
+                                              color: "#e5e7eb",
+                                              fontSize: "10px",
+                                              whiteSpace: "nowrap",
+                                            }}
+                                          >
+                                            {activity.crowded.level} crowd
+                                          </span>
+                                        )}
+                                      </div>
+
+                                      <h5
+                                        style={{
+                                          margin: "6px 0 0",
+                                          color: "#ffffff",
+                                          fontSize: "14px",
+                                          fontWeight: 700,
+                                        }}
+                                      >
+                                        {activity.placeName || "Activity"}
+                                      </h5>
+
+                                      {activity.description && (
+                                        <p
+                                          style={{
+                                            display: "-webkit-box",
+                                            WebkitLineClamp: 2,
+                                            WebkitBoxOrient: "vertical",
+                                            overflow: "hidden",
+                                            margin: "5px 0 0",
+                                            color: "#c4c9d4",
+                                            fontSize: "12px",
+                                            lineHeight: 1.6,
+                                          }}
+                                        >
+                                          {activity.description}
+                                        </p>
+                                      )}
+
+                                      {activity.coordinates?.latitude != null &&
+                                        activity.coordinates?.longitude !=
+                                          null && (
+                                          <a
+                                            href={`https://www.google.com/maps?q=${activity.coordinates.latitude},${activity.coordinates.longitude}`}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            style={{
+                                              display: "inline-block",
+                                              marginTop: "7px",
+                                              color: "#C5A3FF",
+                                              fontSize: "12px",
+                                              fontWeight: 600,
+                                              textDecoration: "none",
+                                            }}
+                                          >
+                                            View map →
+                                          </a>
+                                        )}
+                                    </div>
+                                  )
+                                )}
+                            </div>
+                          </div>
+                        ))}
+
+                      {/* Travel tips */}
+                      {Array.isArray(itinerary.travelTips) &&
+                        itinerary.travelTips.length > 0 && (
+                          <div
+                            style={{
+                              marginTop: "18px",
+                              padding: "16px",
+                              border: "1px solid #49365f",
+                              borderRadius: "12px",
+                              background: "#241b35",
+                            }}
+                          >
+                            <h4
+                              style={{
+                                margin: "0 0 12px",
+                                color: "#ffffff",
+                                fontSize: "14px",
+                                fontWeight: 700,
+                              }}
+                            >
+                              ✨ Travel Tips
+                            </h4>
+
+                            <ul
+                              style={{
+                                margin: 0,
+                                paddingLeft: "18px",
+                                color: "#e0dce8",
+                                fontSize: "12px",
+                                lineHeight: 1.8,
+                              }}
+                            >
+                              {itinerary.travelTips.map(
+                                (tip: string, index: number) => (
+                                  <li key={index}>{tip}</li>
+                                )
+                              )}
+                            </ul>
+                          </div>
+                        )}
+                    </div>
+                  );
+                })()}
+              </div>
+
+              {/* FOOTER - Fixed */}
+              <div
+                style={{
+                  padding: "14px 24px",
+                  borderTop: "1px solid #303442",
+                  background: "#10141e",
+                }}
+              >
+                <button
+                  type="button"
+                  onClick={() => navigate(`/chat/${selectedTrip.id}`)}
+                  style={{
+                    width: "100%",
+                    padding: "13px",
+                    border: "none",
+                    borderRadius: "11px",
+                    background: "#A77BEB",
+                    color: "#ffffff",
+                    fontSize: "14px",
+                    fontWeight: 700,
+                    cursor: "pointer",
+                  }}
                 >
-                    <button
-                        type="button"
-                        onClick={() => navigate(`/chat/${selectedTrip.id}`)}
-                        style={{
-                            width: "100%",
-                            padding: "13px",
-                            border: "none",
-                            borderRadius: "11px",
-                            background: "#A77BEB",
-                            color: "#ffffff",
-                            fontSize: "14px",
-                            fontWeight: 700,
-                            cursor: "pointer"
-                        }}
-                    >
-                        Open this trip →
-                    </button>
-                </div>
+                  Open this trip →
+                </button>
+              </div>
             </div>
-        </div>,
-        document.body
-    )}
-
-
-
+          </div>,
+          document.body
+        )}
     </div>
   );
 };
